@@ -32,7 +32,7 @@ visible without slowing the workspace down.
 | Fields | Focus | Accent border and a 3 px inset accent bar |
 | Tables | Render, hover | First eight rows slide in; rows highlight under the pointer |
 | Details, results, status | Open or populate | Short fade/slide; the status bar adds an indeterminate sweep while a task runs |
-| Dialogs | Open and close | Content fades and scales from 98%; backdrop fades |
+| Dialogs | Open | Content fades and scales from 98%; backdrop fades |
 | State map paths | Pointer hover | Fill, stroke, and stroke width transition |
 
 ## Flow

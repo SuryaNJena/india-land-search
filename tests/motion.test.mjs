@@ -82,6 +82,7 @@ test('MT-04 views and titles are marked for entrance and interaction states tran
   assert.match(css, /\.stat:hover[^{]*\{[^}]*transform:translateY\(-3px\)/);
   assert.match(css, /\.state-map path\{[^}]*transition:[^}]*fill/);
   assert.match(css, /dialog\{[^}]*transition:[^}]*opacity/);
+  assert.doesNotMatch(css, /allow-discrete/, 'dialogs must close immediately so close handlers are not delayed by an exit transition');
   const style = html.indexOf('href="style.css"');
   const panorama = html.indexOf('href="field-panorama.css"');
   assert.ok(style >= 0 && panorama > style, 'field-panorama.css must load after the base stylesheet');

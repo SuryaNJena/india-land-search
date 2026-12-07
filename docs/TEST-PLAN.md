@@ -119,7 +119,7 @@ latest tag with the deployed revision before updating the notes.
 
 ## Metro motion and interaction feedback
 
-The Field Panorama interface is deliberately flat, so every state change has to show itself: navigation and imports mark the view for a short entrance, hover and focus cross-fade the accent, dialogs fade in and out, and the status bar sweeps while a task runs. All timings live in `--motion-*` tokens and only opacity, transform, colour, and border animate. `docs/MOTION.md` describes the design.
+The Field Panorama interface is deliberately flat, so every state change has to show itself: navigation and imports mark the view for a short entrance, hover and focus cross-fade the accent, dialogs fade in, and the status bar sweeps while a task runs. All timings live in `--motion-*` tokens and only opacity, transform, colour, and border animate. `docs/MOTION.md` describes the design.
 
 ```mermaid
 flowchart LR
