@@ -116,3 +116,27 @@ Render the three Mermaid diagrams. Build and smoke-test the portable demo.
 Check the GitHub release notes against the corresponding tag and compare the
 latest tag with the deployed revision before updating the notes.
 
+
+## Metro motion and interaction feedback
+
+The Field Panorama interface is deliberately flat, so every state change has to show itself: navigation and imports mark the view for a short entrance, hover and focus cross-fade the accent, dialogs fade in and out, and the status bar sweeps while a task runs. All timings live in `--motion-*` tokens and only opacity, transform, colour, and border animate. `docs/MOTION.md` describes the design.
+
+```mermaid
+flowchart LR
+  Action[Navigate, import, hover, focus] --> Render[Render or CSS state change]
+  Render --> Entrance[view-in and title-in on new content]
+  Render --> Feedback[Colour, border and transform transitions]
+  Query[prefers-reduced-motion: reduce] -->|disables| Entrance
+  Query -->|disables| Feedback
+```
+
+| Tests | Behavior verified | Requirements |
+| --- | --- | --- |
+| `MT-01` | Motion tokens are defined, ordered fast < base < slow, and no rule uses `transition: all` | BR-06 |
+| `MT-02` | Every animation name resolves to a `@keyframes` rule, and every rule is used | BR-06 |
+| `MT-03` | Reduced motion removes animation, delay, transitions, hover lift, and button press movement | Accessibility baseline |
+| `MT-04` | `app.mjs` marks views and titles, interaction states transition, and the panorama theme loads after the base sheet | BR-06 |
+
+The reduced-motion override is an accessibility baseline rather than a new business requirement: it removes the motion without hiding content or controls.
+
+The browser smoke check should still confirm that the tour, dialogs, and map remain usable while the entrance animations run, and that enabling "reduce motion" in the operating system leaves every control visible and operable.
