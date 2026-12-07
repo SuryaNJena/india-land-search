@@ -134,7 +134,7 @@ flowchart LR
 | --- | --- | --- |
 | `MT-01` | Motion tokens are defined, ordered fast < base < slow, and no rule uses `transition: all` | BR-06 |
 | `MT-02` | Every animation name resolves to a `@keyframes` rule, and every rule is used | BR-06 |
-| `MT-03` | Reduced motion removes animation, delay, transitions, hover lift, and button press movement | Accessibility baseline |
+| `MT-03` | Reduced motion removes animation, delay, transitions, hover lift, and button press movement while keeping open dialogs visible | Accessibility baseline |
 | `MT-04` | `app.mjs` marks views and titles, interaction states transition, and the panorama theme loads after the base sheet | BR-06 |
 
 The reduced-motion override is an accessibility baseline rather than a new business requirement: it removes the motion without hiding content or controls.

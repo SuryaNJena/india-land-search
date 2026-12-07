@@ -7,8 +7,8 @@ visible without slowing the workspace down.
 
 ## Principles
 
-- **Two tempos.** Interaction feedback is 120 ms; content arriving is 200 ms; a page title is 320 ms. Nothing
-  runs longer.
+- **Three tempos.** Interaction feedback is 120 ms; content arriving is 200 ms; a page title is 320 ms. No
+  transition runs longer.
 - **Decelerate, never bounce.** Metro motion settles quickly. The curves are `cubic-bezier(.1,.9,.2,1)` for
   interaction and `cubic-bezier(.16,1,.3,1)` for entrances. No springs, no overshoot.
 - **Animate only cheap properties.** Entrances use `opacity` and a short `translate`; hover and focus use colour,
@@ -17,8 +17,8 @@ visible without slowing the workspace down.
 - **Motion follows the user.** Entrances happen when a view renders or a result arrives. The only ambient motion
   is the storage dot's slow pulse; it is a status cue, not an ornament.
 - **Reduced motion wins.** One final media query removes every animation and collapses transitions to a
-  hundredth of a millisecond when `prefers-reduced-motion: reduce` is set, and it also cancels the hover lift and
-  the button press.
+  hundredth of a millisecond when `prefers-reduced-motion: reduce` is set. It also cancels the hover lift and
+  the button press, and pins an open dialog to its final visible state.
 
 ## What moves
 

@@ -117,3 +117,77 @@ html:has(body.tour-document){scrollbar-width:thin;scrollbar-color:#875371 #30203
 .map-name-actions .label { margin: 0; min-width: min(100%, 15rem); flex: 1; }
 .map-name-actions [data-map-name-status] { flex-basis: 100%; }
 .map-name-actions [data-map-name-status]:empty { display: none; }
+
+/* Motion layer: short, decelerating feedback for a flat surface. docs/MOTION.md maps each surface and tempo. */
+:root{--motion-fast:120ms;--motion-base:200ms;--motion-slow:320ms;--motion-ease:cubic-bezier(.1,.9,.2,1);--motion-ease-out:cubic-bezier(.16,1,.3,1)}
+.nav,.plain-link,#home-pivots button{transition:color var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease)}
+.button{transition:color var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease),box-shadow var(--motion-base) var(--motion-ease)}
+.button:not(:disabled):active{transform:translateY(1px) scale(.985);transition-duration:60ms}
+:where(a,button,input,select,textarea,summary):focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.card,.stat,.hero,.name-review,.live-location,.search-picker,.holding-choices,.bhu-plot-info,.state-map{transition:border-color var(--motion-base) var(--motion-ease),background-color var(--motion-base) var(--motion-ease)}
+@media(hover:hover) and (pointer:fine){
+  .stat,.portal-grid .card{transition:transform var(--motion-base) var(--motion-ease),border-color var(--motion-base) var(--motion-ease),background-color var(--motion-base) var(--motion-ease)}
+  .stat:hover,.portal-grid .card:hover{transform:translateY(-3px);border-color:#9d6d8b;background-color:#39263d}
+  .stat.accent:hover{background-color:#5a4263}
+}
+.label{transition:color var(--motion-fast) var(--motion-ease)}
+.label:focus-within{color:var(--ink)}
+.label input,.label select,.label textarea,input[type=search],select,textarea{transition:border-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease)}
+.label input:focus,.label select:focus,.label textarea:focus,input[type=search]:focus,select:focus,textarea:focus{border-color:var(--green);box-shadow:inset 3px 0 0 var(--green)}
+tbody tr{transition:background-color var(--motion-fast) var(--motion-ease)}
+tbody tr:hover{background-color:#ffffff0a}
+.state-map path{transition:fill var(--motion-fast) var(--motion-ease),stroke var(--motion-fast) var(--motion-ease),stroke-width var(--motion-fast) var(--motion-ease)}
+details>summary{transition:color var(--motion-fast) var(--motion-ease)}
+#view.view-enter>*{animation:view-in var(--motion-base) var(--motion-ease-out) backwards}
+#view.view-enter>*:nth-child(2){animation-delay:35ms}
+#view.view-enter>*:nth-child(3){animation-delay:70ms}
+#view.view-enter>*:nth-child(n+4){animation-delay:95ms}
+#heading.title-enter{animation:title-in var(--motion-slow) var(--motion-ease-out) backwards}
+#status{position:relative;overflow:hidden}
+#status:not([hidden]){animation:status-in var(--motion-base) var(--motion-ease-out) backwards}
+#status.working::after{content:"";position:absolute;left:0;bottom:0;width:38%;height:2px;background:var(--green);animation:status-sweep 1.5s var(--motion-ease) infinite}
+details[open]>:not(summary){animation:details-in var(--motion-base) var(--motion-ease-out) backwards}
+.search-results:not(:empty),#home-search-feedback:not(:empty),#bhu-find-results:not(:empty),.bhu-plot-info:not([hidden]){animation:fade-up var(--motion-base) var(--motion-ease-out) backwards}
+.table-scroll tbody tr:nth-child(-n+8){animation:row-in var(--motion-base) var(--motion-ease-out) backwards}
+.table-scroll tbody tr:nth-child(2){animation-delay:20ms}
+.table-scroll tbody tr:nth-child(3){animation-delay:40ms}
+.table-scroll tbody tr:nth-child(4){animation-delay:60ms}
+.table-scroll tbody tr:nth-child(5){animation-delay:80ms}
+.table-scroll tbody tr:nth-child(6){animation-delay:100ms}
+.table-scroll tbody tr:nth-child(7){animation-delay:120ms}
+.table-scroll tbody tr:nth-child(8){animation-delay:140ms}
+.local-dot{position:relative}
+.local-dot::after{content:"";position:absolute;inset:-1px;border:1px solid #9fce9c;border-radius:50%;animation:dot-pulse 3.6s var(--motion-ease) infinite}
+@media(max-width:790px){
+  .sidebar:has(#nav-toggle[aria-expanded=true]) nav{animation:menu-in var(--motion-base) var(--motion-ease-out) backwards}
+}
+dialog{opacity:0;transform:translateY(12px) scale(.98);transition:opacity var(--motion-base) var(--motion-ease-out),transform var(--motion-base) var(--motion-ease-out)}
+dialog[open]{opacity:1;transform:none}
+@starting-style{
+  dialog[open]{opacity:0;transform:translateY(12px) scale(.98)}
+}
+dialog::backdrop{opacity:0;background:#173b32a0;transition:opacity var(--motion-base) var(--motion-ease-out)}
+dialog[open]::backdrop{opacity:1}
+@starting-style{
+  dialog[open]::backdrop{opacity:0}
+}
+@supports(transition-behavior:allow-discrete){
+  dialog{transition:opacity var(--motion-base) var(--motion-ease-out),transform var(--motion-base) var(--motion-ease-out),overlay var(--motion-base) allow-discrete,display var(--motion-base) allow-discrete}
+  dialog::backdrop{transition:opacity var(--motion-base) var(--motion-ease-out),overlay var(--motion-base) allow-discrete,display var(--motion-base) allow-discrete}
+}
+@keyframes view-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes title-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes status-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes details-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes fade-up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes row-in{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:none}}
+@keyframes menu-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes dot-pulse{0%{opacity:.7;transform:scale(1)}70%,100%{opacity:0;transform:scale(2.6)}}
+@keyframes status-sweep{from{transform:translateX(-110%)}to{transform:translateX(290%)}}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  .stat:hover,.portal-grid .card:hover{transform:none}
+  .button:not(:disabled):active{transform:none}
+  dialog[open]{opacity:1!important;transform:none!important}
+  dialog[open]::backdrop{opacity:1!important}
+}

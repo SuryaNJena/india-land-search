@@ -68,6 +68,8 @@ test('MT-03 reduced motion removes animation, delay, transitions and pointer mov
   assert.match(block, /transition-duration:\.01ms!important/);
   assert.match(block, /\.stat:hover[^{]*\{transform:none/);
   assert.match(block, /\.button:not\(:disabled\):active\{transform:none/);
+  assert.match(block, /dialog\[open\]\{opacity:1!important;transform:none!important\}/);
+  assert.match(block, /dialog\[open\]::backdrop\{opacity:1!important\}/);
 });
 
 test('MT-04 views and titles are marked for entrance and interaction states transition', () => {

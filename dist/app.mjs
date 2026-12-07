@@ -33,7 +33,7 @@ const size = 40;
 const demoSession = new URLSearchParams(location.search).get('demo')==='1';
 const demoLink = '<a class="button secondary" href="?demo=1">Try guided demo</a>';
 const worker = typeof Worker !== 'undefined' ? new Worker('./matcher.mjs',{type:'module'}) : null;
-const status = (message = '', error = false) => { $('status').hidden = !message; $('status').textContent=message;$('status').classList.toggle('error',error); };
+const status = (message = '', error = false) => { const el=$('status'); el.hidden = !message; el.textContent=message;el.classList.toggle('error',error);el.classList.remove('working'); };
 
 function matched(data) {
   if (!worker) return Promise.resolve(matchRows(data.rows,data.rules));
@@ -65,10 +65,10 @@ async function persist() {
 
 async function task(message, handler) {
   if(busy) return;
-  busy=true; status(message); $('import').disabled=true; $('backup').disabled=true;
+  busy=true; status(message); $('status').classList.add('working'); $('import').disabled=true; $('backup').disabled=true;
   try {await handler();}
   catch(error){status(error.message||String(error),true);}
-  finally{busy=false;$('import').disabled=false;$('backup').disabled=!workspace;}
+  finally{busy=false;$('status').classList.remove('working');$('import').disabled=false;$('backup').disabled=!workspace;}
 }
 
 let officialVillage, mapSearchHits, revenueHolding;
@@ -405,11 +405,16 @@ function revenue() {
 
 function render() {
   lastView=selected;
-  $('heading').textContent=selected==='overview'?'Field atlas':labels[selected];
+  const heading=$('heading'),view=$('view');
+  heading.textContent=selected==='overview'?'Field atlas':labels[selected];
+  heading.classList.remove('title-enter');
+  void heading.offsetWidth;
+  heading.classList.add('title-enter');
   $('crumb').textContent=workspace?.title||'Land records';
   $('backup').disabled=!workspace||busy;
   document.querySelectorAll('.nav').forEach(b=>{const active=b.dataset.view===selected;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
   ({overview,plots,names,maps:()=>mapView(mapSearchHits),ror,revenue,workspace:lookupWorkspace,portals:portalView})[selected]();
+  view.classList.add('view-enter');
 }
 
 $('nav-toggle').onclick=()=>{
