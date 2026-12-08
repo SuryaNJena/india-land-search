@@ -180,10 +180,32 @@ dialog[open]::backdrop{opacity:1}
 @keyframes menu-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 @keyframes dot-pulse{0%{opacity:.7;transform:scale(1)}70%,100%{opacity:0;transform:scale(2.6)}}
 @keyframes status-sweep{from{transform:translateX(-110%)}to{transform:translateX(290%)}}
+.sidebar nav,#home-pivots{position:relative}
+.sidebar .nav,#home-pivots button{position:relative;z-index:1}
+.tab-glide{position:absolute;left:0;top:0;width:var(--tab-w,0);height:var(--tab-h,0);transform:translate(var(--tab-x,0),var(--tab-y,0));pointer-events:none;z-index:0;opacity:0;will-change:transform,width,height;transition:transform 0s,width 0s,height 0s,opacity 0s}
+.tab-glide.ready{transition:transform 340ms var(--motion-ease-out),width 340ms var(--motion-ease-out),height 260ms var(--motion-ease-out),opacity 160ms var(--motion-ease)}
+.tab-glide.visible{opacity:1}
+.tab-glide[data-variant=fill]{background:#48263e}
+.sidebar .tab-glide[data-variant=fill]::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--green)}
+.tab-glide[data-variant=underline]{background:var(--green)}
+@media(max-width:790px){
+  .sidebar .tab-glide[data-variant=fill]::after{left:0;right:0;top:auto;bottom:0;width:auto;height:3px}
+}
+.sidebar .nav.active{background:transparent;border-color:transparent}
+.sidebar .nav.active:hover{background:transparent;border-color:transparent}
+#home-pivots [aria-pressed=true]{border-color:transparent}
+#view{view-transition-name:page}
+::view-transition-group(page){animation:none}
+::view-transition-old(page){animation:page-out 180ms var(--motion-ease) both}
+::view-transition-new(page){animation:page-in 300ms var(--motion-ease-out) both}
+::view-transition-old(root),::view-transition-new(root){animation:none}
+@keyframes page-in{from{opacity:0;transform:translateY(12px) scale(.997)}to{opacity:1;transform:none}}
+@keyframes page-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-6px) scale(.998)}}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
   .stat:hover,.portal-grid .card:hover{transform:none}
   .button:not(:disabled):active{transform:none}
   dialog[open]{opacity:1!important;transform:none!important}
   dialog[open]::backdrop{opacity:1!important}
+  ::view-transition-old(page),::view-transition-new(page),::view-transition-old(root),::view-transition-new(root){animation:none!important}
 }

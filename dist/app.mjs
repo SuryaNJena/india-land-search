@@ -14,6 +14,7 @@ import {mountLookupWorkspace,saveLookup} from './lookup-workspace.mjs';
 import {demoNames, demoPlace, loadDemoWorkspace} from './demo.mjs';
 import {mountWorkspaceSheet,withPublicGeometry} from './workspace-maps.mjs';
 import {plotNumber} from './sheet-overlays.mjs';
+import {mountTabGlide} from './tab-glide.mjs';
 
 if (navigator.serviceWorker) void navigator.serviceWorker.register('./offline-worker.js').catch(()=>{});
 
@@ -31,9 +32,13 @@ let importState = '', pendingLookup;
 let plotPage = 0, query = '', rowFilter = 'all', plotSheet = '', rorPage = 0, mapSheet = '', lastView = 'overview';
 const size = 40;
 const demoSession = new URLSearchParams(location.search).get('demo')==='1';
+const tourDocument = demoSession && new URLSearchParams(location.search).get('tour')==='1';
 const demoLink = '<a class="button secondary" href="?demo=1">Try guided demo</a>';
 const worker = typeof Worker !== 'undefined' ? new Worker('./matcher.mjs',{type:'module'}) : null;
 const status = (message = '', error = false) => { const el=$('status'); el.hidden = !message; el.textContent=message;el.classList.toggle('error',error);el.classList.remove('working'); };
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const navGlide = mountTabGlide($('workspace-nav'), '.nav.active', {variant:'fill'});
+let pageTransitionToken = 0, viewTransitioning = false;
 
 function matched(data) {
   if (!worker) return Promise.resolve(matchRows(data.rows,data.rules));
@@ -73,7 +78,7 @@ async function task(message, handler) {
 
 let officialVillage, mapSearchHits, revenueHolding;
 const openRevenue=holding=>{revenueHolding=holding;navigate('revenue');};
-function navigate(view,{village,hits}={}) { $('nav-toggle').setAttribute('aria-expanded','false'); selected=view; officialVillage=village; mapSearchHits=hits; status(); render(); }
+function navigate(view,{village,hits}={}) { $('nav-toggle').setAttribute('aria-expanded','false'); selected=view; officialVillage=village; mapSearchHits=hits; status(); return renderPage(); }
 function matchingCount(kind) { return matches.filter(m=>kind==='full'?m.fullSelected:m.surnameSelected).length; }
 function metric(count, label, accent='') { return `<div class="stat ${accent}"><small>${escape(label)}</small><strong>${number.format(count)}</strong></div>`; }
 const maps = () => (workspace?.summary ?? []).filter(m => workspace.geometry?.[m.gis]?.features?.length);
@@ -251,7 +256,7 @@ function names() {
     escape,demo:demoSession,
     observe:workspace?(state,names)=>countObservedNames(
       workspace.rows.filter(row=>(row.state||workspace.state)===state),names):undefined,
-    onUse:entry=>{useNameDraft(entry);navigate('overview');$('home-search-form')?.elements.namedItem('names')?.focus();}
+    onUse:async entry=>{useNameDraft(entry);await navigate('overview');$('home-search-form')?.elements.namedItem('names')?.focus();}
   });
   if(!workspace)return;
   const rules=workspace.rules;
@@ -403,6 +408,22 @@ function revenue() {
   renderRevenue();
 }
 
+function renderPage() {
+  if (tourDocument || reducedMotion.matches || typeof document.startViewTransition !== 'function') { render(); return Promise.resolve(); }
+  const token = ++pageTransitionToken;
+  viewTransitioning = true;
+  try {
+    const transition = document.startViewTransition(() => render());
+    const done = () => { if (token === pageTransitionToken) viewTransitioning = false; };
+    transition.finished.then(done, done);
+    return (transition.updateCallbackDone ?? transition.finished).catch(() => {});
+  } catch {
+    viewTransitioning = false;
+    render();
+    return Promise.resolve();
+  }
+}
+
 function render() {
   lastView=selected;
   const heading=$('heading'),view=$('view');
@@ -414,15 +435,16 @@ function render() {
   $('backup').disabled=!workspace||busy;
   document.querySelectorAll('.nav').forEach(b=>{const active=b.dataset.view===selected;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
   ({overview,plots,names,maps:()=>mapView(mapSearchHits),ror,revenue,workspace:lookupWorkspace,portals:portalView})[selected]();
-  view.classList.add('view-enter');
+  view.classList.toggle('view-enter', !viewTransitioning);
+  navGlide.place();
 }
 
 $('nav-toggle').onclick=()=>{
   const open=$('nav-toggle').getAttribute('aria-expanded')==='true';
   $('nav-toggle').setAttribute('aria-expanded',String(!open));
+  requestAnimationFrame(()=>navGlide.place());
 };
 mountTour($('take-tour'));
-const tourDocument=demoSession && new URLSearchParams(location.search).get('tour')==='1';
 if (demoSession) $('take-tour').hidden=true;
 if (tourDocument) document.body.classList.add('tour-document');
 if (demoSession && !tourDocument) $('demo-exit').hidden=false;
@@ -432,7 +454,7 @@ if (!demoSession) $('app-brand').addEventListener('click',event=>{
 });
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>navigate(b.dataset.view));
 $('import').onclick=()=>chooseImport();
-$('file').onchange=()=>{const file=$('file').files[0],state=importState;$('file').value='';importState='';if(!file)return;task('Validating and importing records…',async()=>{await activate(assignImportState(await importFile(file),state));const saved=await persist();selected='overview';render();status(`Imported ${number.format(workspace.rows.length)} records. ${saved?'Saved in this browser.':'Use Back up workspace to retain this session.'}`);});};
+$('file').onchange=()=>{const file=$('file').files[0],state=importState;$('file').value='';importState='';if(!file)return;task('Validating and importing records…',async()=>{await activate(assignImportState(await importFile(file),state));const saved=await persist();selected='overview';renderPage();status(`Imported ${number.format(workspace.rows.length)} records. ${saved?'Saved in this browser.':'Use Back up workspace to retain this session.'}`);});};
 $('backup').onclick=()=>task('Building workspace backup…',async()=>{download('India_Land_Search_Workspace_Backup.zip',await zipWorkspace(workspace));status('Workspace backup downloaded.');});
 if (demoSession) {
   $('import').hidden=true;

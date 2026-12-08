@@ -13,6 +13,7 @@ import {mountVillageFinder} from './village-finder.mjs';
 import {mountLocationAtlas} from './location-atlas.mjs';
 import {selectedPlaces,setMapTerms} from './shared-villages.mjs';
 import {runtime} from './runtime.mjs';
+import {mountTabGlide} from './tab-glide.mjs';
 import {mountIndexedResults} from './indexed-results.mjs';
 import {demoPlace} from './demo.mjs';
 
@@ -57,6 +58,7 @@ export function renderHomeSearch(root, {workspace, escape, tag, openPlot, openMa
     if (known.size === 1) criteria.state = [...known][0];
   }
   root.classList.add('field-panorama-home');
+  root._tabGlide?.destroy();
   root.innerHTML = `<nav id="home-pivots" aria-label="Search approach"><button type="button" data-home-mode="village" aria-pressed="true">Find villages</button><button type="button" data-home-mode="family" aria-pressed="false">Start with a name</button></nav>
     <div class="card-head"><div><h2>Search names in land records</h2><p>Choose a state and enter a surname or full name. Add a district, tehsil, RI, or village if you know it.</p></div></div>
     <div class="panorama-explorer"><div id="home-atlas" ${workspace?.demo?'hidden':''}></div><details open class="live-location" id="village-finder"></details></div>
@@ -75,6 +77,8 @@ export function renderHomeSearch(root, {workspace, escape, tag, openPlot, openMa
     </form>
     <details class="search-picker" ${workspace?'':'hidden'}><summary>Pick a location on the map <span class="optional">Optional</span></summary><div id="home-maps"></div></details>
     <div id="home-search-results" class="search-results"></div>`;
+  const pivots = mountTabGlide(root.querySelector('#home-pivots'), '[aria-pressed="true"]', {variant:'underline'});
+  root._tabGlide = pivots;
   root.querySelector('#open-name-library')?.addEventListener('click',openNameLibrary);
   const form = root.querySelector('form');
   const results = root.querySelector('#home-search-results');
@@ -130,6 +134,7 @@ export function renderHomeSearch(root, {workspace, escape, tag, openPlot, openMa
   function switchMode(mode){
     root.dataset.mode=mode;
     root.querySelectorAll('[data-home-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.homeMode===mode)));
+    pivots.place();
     familyStage(1);if(mode==='family')control('names').focus();
   }
   familyNext.onclick=()=>{
