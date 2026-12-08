@@ -3,7 +3,11 @@ import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 
 const read = file => readFile(new URL(`../${file}`, import.meta.url), 'utf8');
-const [rawCSS, app, html] = await Promise.all([read('dist/field-panorama.css'), read('dist/app.mjs'), read('dist/index.html')]);
+const readIfPresent = file => read(file).catch(() => '');
+const [rawCSS, app, html, home, glide] = await Promise.all([
+  read('dist/field-panorama.css'), read('dist/app.mjs'), read('dist/index.html'),
+  readIfPresent('dist/home-search.mjs'), readIfPresent('dist/tab-glide.mjs')
+]);
 // Comments are stripped so documented examples cannot satisfy a selector check.
 const css = rawCSS.replace(/\/\*[\s\S]*?\*\//g, '');
 const compact = text => text.replace(/\s+/g, '');
@@ -18,7 +22,8 @@ function animationNames() {
     'running', 'paused', 'initial', 'inherit', 'unset', 'revert']);
   for (const declaration of css.matchAll(/\banimation\s*:\s*([^;}]+)/g)) {
     for (const part of declaration[1].split(',')) {
-      for (const token of part.trim().split(/\s+/)) {
+      for (const raw of part.trim().split(/\s+/)) {
+        const token = raw.replace(/!important$/, '');
         if (!token || token.includes('(') || ignored.has(token)) continue;
         if (/^[\d.]+m?s$/.test(token) || /^\d*\.?\d+$/.test(token)) continue;
         names.push(token);
@@ -73,7 +78,7 @@ test('MT-03 reduced motion removes animation, delay, transitions and pointer mov
 });
 
 test('MT-04 views and titles are marked for entrance and interaction states transition', () => {
-  assert.ok(/classList\.add\('view-enter'\)/.test(app), 'app.mjs must mark each rendered view');
+  assert.ok(/classList\.toggle\('view-enter'/.test(app), 'app.mjs must mark each rendered view');
   assert.ok(/classList\.add\('title-enter'\)/.test(app), 'app.mjs must mark the page title');
   assert.match(css, /#view\.view-enter>\*\{[^}]*animation:view-in/);
   assert.match(css, /#heading\.title-enter\{[^}]*animation:title-in/);
@@ -86,4 +91,34 @@ test('MT-04 views and titles are marked for entrance and interaction states tran
   const style = html.indexOf('href="style.css"');
   const panorama = html.indexOf('href="field-panorama.css"');
   assert.ok(style >= 0 && panorama > style, 'field-panorama.css must load after the base stylesheet');
+});
+
+test('MT-05 one shared indicator glides between sidebar and Home pivot tabs', () => {
+  assert.match(glide, /export function mountTabGlide/);
+  assert.match(glide, /className\s*=\s*'tab-glide'/);
+  assert.match(glide, /--tab-x/);
+  assert.match(glide, /--tab-y/);
+  assert.match(app, /mountTabGlide\(\$\('workspace-nav'\)/);
+  assert.match(home, /mountTabGlide\(root\.querySelector\('#home-pivots'\)/);
+  assert.match(css, /\.tab-glide\{[^}]*transition:[^}]*transform/);
+  assert.match(css, /\.tab-glide\[data-variant=fill\]\{[^}]*background:/);
+  assert.match(css, /\.tab-glide\[data-variant=underline\]\{[^}]*background:var\(--green\)/);
+  assert.match(css, /\.sidebar \.tab-glide\[data-variant=fill\]::after\{[^}]*background:var\(--green\)/);  assert.match(css, /\.sidebar \.nav\.active\{[^}]*background:transparent/);
+  assert.match(css, /#home-pivots \[aria-pressed=true\]\{[^}]*border-color:transparent/);
+});
+
+test('MT-06 navigation cross-fades the view and falls back synchronously when motion is not allowed', () => {
+  assert.match(app, /document\.startViewTransition/);
+  assert.match(app, /prefers-reduced-motion: reduce/);
+  assert.match(app, /tourDocument/);
+  assert.match(app, /viewTransitioning/);
+  assert.match(app, /function navigate\([\s\S]{0,300}?renderPage\(\)/);
+  assert.match(app, /view\.dataset\.page\s*=\s*selected/);
+  assert.match(app, /view === selected && !village && !hits/);
+  assert.match(css, /#view\{view-transition-name:page\}/);
+  assert.match(css, /::view-transition\{pointer-events:none\}/);
+  assert.match(css, /::view-transition-old\(page\)\{[^}]*animation:page-out/);
+  assert.match(css, /::view-transition-new\(page\)\{[^}]*animation:page-in/);
+  assert.match(css, /::view-transition-old\(root\),::view-transition-new\(root\)\{[^}]*animation:none/);
+  assert.ok(keyframes.has('page-in') && keyframes.has('page-out'));
 });
