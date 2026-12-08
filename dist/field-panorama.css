@@ -195,6 +195,7 @@ dialog[open]::backdrop{opacity:1}
 .sidebar .nav.active:hover{background:transparent;border-color:transparent}
 #home-pivots [aria-pressed=true]{border-color:transparent}
 #view{view-transition-name:page}
+::view-transition{pointer-events:none}
 ::view-transition-group(page){animation:none}
 ::view-transition-old(page){animation:page-out 180ms var(--motion-ease) both}
 ::view-transition-new(page){animation:page-in 300ms var(--motion-ease-out) both}

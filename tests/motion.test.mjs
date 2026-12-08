@@ -116,6 +116,7 @@ test('MT-06 navigation cross-fades the view and falls back synchronously when mo
   assert.match(app, /view\.dataset\.page\s*=\s*selected/);
   assert.match(app, /view === selected && !village && !hits/);
   assert.match(css, /#view\{view-transition-name:page\}/);
+  assert.match(css, /::view-transition\{pointer-events:none\}/);
   assert.match(css, /::view-transition-old\(page\)\{[^}]*animation:page-out/);
   assert.match(css, /::view-transition-new\(page\)\{[^}]*animation:page-in/);
   assert.match(css, /::view-transition-old\(root\),::view-transition-new\(root\)\{[^}]*animation:none/);

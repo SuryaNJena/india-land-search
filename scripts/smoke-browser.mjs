@@ -136,6 +136,7 @@ try {
   await page.getByRole('button',{name:'Remove Tangarghat'}).click();
   await page.getByRole('button',{name:'Remove Adhchara'}).click();
   await click('Home');
+  await page.locator('#view[data-page="overview"]').waitFor();
   await page.getByLabel('State or union territory').selectOption('Odisha');
   const districtPicker=page.getByLabel('Choose an Odisha district');
   await districtPicker.waitFor();
