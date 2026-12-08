@@ -51,6 +51,7 @@ try {
   await page.locator('#nav-toggle').click();
   assert.equal(await page.locator('#workspace-nav button:visible').count(),8);
   await click('Home');
+  await page.locator('#view[data-page="overview"]').waitFor();
   assert.equal(await page.locator('#nav-toggle').getAttribute('aria-expanded'),'false');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await click('Start with a name');
@@ -88,8 +89,9 @@ try {
   await page.getByRole('heading',{name:'Search names in land records',exact:true}).waitFor();
   assert.equal(await page.getByLabel('Names or surnames').inputValue(),'Samal');
   assert.ok(await page.locator('[data-spelling]:checked').count()>0);
-  for (const name of ['Village maps','Plot records','Records of Rights']) {
+  for (const [name,view] of [['Village maps','maps'],['Plot records','plots'],['Records of Rights','ror']]) {
     await click(name);
+    await page.locator(`#view[data-page="${view}"]`).waitFor();
     await page.locator('[data-shared-picker] input').waitFor();
     if (name==='Plot records') {
       const bar=page.locator('.odisha-lookup-actions');

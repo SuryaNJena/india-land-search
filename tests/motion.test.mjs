@@ -112,7 +112,9 @@ test('MT-06 navigation cross-fades the view and falls back synchronously when mo
   assert.match(app, /prefers-reduced-motion: reduce/);
   assert.match(app, /tourDocument/);
   assert.match(app, /viewTransitioning/);
-  assert.match(app, /navigate\([^)]*\)\s*\{[^}]*renderPage\(\)/);
+  assert.match(app, /function navigate\([\s\S]{0,300}?renderPage\(\)/);
+  assert.match(app, /view\.dataset\.page\s*=\s*selected/);
+  assert.match(app, /view === selected && !village && !hits/);
   assert.match(css, /#view\{view-transition-name:page\}/);
   assert.match(css, /::view-transition-old\(page\)\{[^}]*animation:page-out/);
   assert.match(css, /::view-transition-new\(page\)\{[^}]*animation:page-in/);

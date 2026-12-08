@@ -78,7 +78,11 @@ async function task(message, handler) {
 
 let officialVillage, mapSearchHits, revenueHolding;
 const openRevenue=holding=>{revenueHolding=holding;navigate('revenue');};
-function navigate(view,{village,hits}={}) { $('nav-toggle').setAttribute('aria-expanded','false'); selected=view; officialVillage=village; mapSearchHits=hits; status(); return renderPage(); }
+function navigate(view,{village,hits}={}) {
+  $('nav-toggle').setAttribute('aria-expanded','false');
+  if (view === selected && !village && !hits) { status(); return Promise.resolve(); }
+  selected=view; officialVillage=village; mapSearchHits=hits; status(); return renderPage();
+}
 function matchingCount(kind) { return matches.filter(m=>kind==='full'?m.fullSelected:m.surnameSelected).length; }
 function metric(count, label, accent='') { return `<div class="stat ${accent}"><small>${escape(label)}</small><strong>${number.format(count)}</strong></div>`; }
 const maps = () => (workspace?.summary ?? []).filter(m => workspace.geometry?.[m.gis]?.features?.length);
@@ -427,6 +431,7 @@ function renderPage() {
 function render() {
   lastView=selected;
   const heading=$('heading'),view=$('view');
+  view.dataset.page=selected;
   heading.textContent=selected==='overview'?'Field atlas':labels[selected];
   heading.classList.remove('title-enter');
   void heading.offsetWidth;
