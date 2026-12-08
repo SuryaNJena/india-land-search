@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.1.4
+
+- The Field Panorama interface has a compact motion layer: view and title entrances, tile hover lift, button press, focused fields, table rows, dialogs, and the task progress sweep. Every effect honours `prefers-reduced-motion`.
+- Sidebar and Home tab selection use one shared indicator that glides to the selected item. On mobile the sidebar accent moves from the left edge to the bottom edge.
+- Navigation cross-fades and slides the work area with the View Transitions API. The transition layer is click-through, redundant same-page clicks are ignored, and reduced motion, the guided tour, and unsupported browsers use the existing synchronous entrance.
+- The Pages bundle now ships the `tab-glide` module, and the browser smoke waits for the incoming page after navigation.
+- [Motion design](docs/MOTION.md) documents the tempos, surfaces, and fallbacks.
+
+[Release and portable ZIP](https://github.com/SuryaNJena/india-land-search/releases/tag/v0.1.4) · [Live site](https://suryanjena.github.io/india-land-search/) · [PR #28](https://github.com/SuryaNJena/india-land-search/pull/28) · [PR #29](https://github.com/SuryaNJena/india-land-search/pull/29)
+
 ## v0.1.3
 
 - Search villages in English, Odia, Hindi, and other supported local scripts. The shared picker keeps selected villages across tools and asks you to confirm approximate matches to official cadastral directories.

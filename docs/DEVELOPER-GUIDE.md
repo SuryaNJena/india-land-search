@@ -95,7 +95,7 @@ khata-only matches. A geographic overlay requires verified WGS84 placement.
 1. Keep the CP1–CP5 checkpoints traceable and merge changes through a PR. Run the verification workflow and inspect its browser screenshots for visible changes.
 2. Verify the primary [GitHub Pages site](https://suryanjena.github.io/india-land-search/). The Pages workflow deploys app changes from `main`. Publish the same reviewed source to the existing [ChatGPT Site](https://landreview-odisha.thinwave16.chatgpt.site/) when updating the hosted build.
 3. Run the OCI health and known-locality checks when changing the relay. Use the dedicated [OCI runbook](https://github.com/SuryaNJena/india-land-search/tree/main/backend/deploy/oci).
-4. Tag the reviewed revision when publishing a new portable release. The tag workflow builds, tests, and attaches `LandReview-portable.zip`. Use that archive for distribution. The release job compares an existing attachment byte for byte against the runner build.
+4. Tag the reviewed revision when publishing a new portable release. The tag workflow builds, tests, and attaches `LandReview-portable.zip`. Use that archive for distribution. The current release is [v0.1.4](https://github.com/SuryaNJena/india-land-search/releases/tag/v0.1.4). The release job compares an existing attachment byte for byte against the runner build.
 5. Record what is in the tagged ZIP and what is only on the live sites in the [changelog](../CHANGELOG.md). See the [deployment runbook](DEPLOYMENT.md) for operations and rollback.
 
 Diagram blocks use GitHub’s Mermaid renderer with an accessible title and
