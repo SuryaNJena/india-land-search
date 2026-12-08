@@ -119,15 +119,17 @@ latest tag with the deployed revision before updating the notes.
 
 ## Metro motion and interaction feedback
 
-The Field Panorama interface is deliberately flat, so every state change has to show itself: navigation and imports mark the view for a short entrance, hover and focus cross-fade the accent, dialogs fade in, and the status bar sweeps while a task runs. All timings live in `--motion-*` tokens and only opacity, transform, colour, and border animate. `docs/MOTION.md` describes the design.
+The Field Panorama interface is deliberately flat, so every state change has to show itself: navigation and imports mark the view for a short entrance, sidebar and Home tab indicators glide to the next selection, hover and focus cross-fade the accent, dialogs fade in, and the status bar sweeps while a task runs. Navigation uses the View Transitions API when the browser supports it, with the existing entrance as the fallback. All timings live in `--motion-*` tokens and only opacity, transform, colour, and border animate. `docs/MOTION.md` describes the design.
 
 ```mermaid
 flowchart LR
-  Action[Navigate, import, hover, focus] --> Render[Render or CSS state change]
-  Render --> Entrance[view-in and title-in on new content]
-  Render --> Feedback[Colour, border and transform transitions]
-  Query[prefers-reduced-motion: reduce] -->|disables| Entrance
-  Query -->|disables| Feedback
+  Nav[Navigate] --> Support{View Transitions available?}
+  Support -->|yes| Cross[Old and new #view cross-fade and slide]
+  Support -->|no, tour, or reduced motion| Fallback[render with view-in]
+  Tab[Sidebar or Home tab click] --> Active[aria-current / aria-pressed]
+  Active --> Glide[Shared indicator glides to the active tab]
+  Motion[prefers-reduced-motion: reduce] -->|disables| Cross
+  Motion -->|collapses| Glide
 ```
 
 | Tests | Behavior verified | Requirements |
@@ -136,7 +138,9 @@ flowchart LR
 | `MT-02` | Every animation name resolves to a `@keyframes` rule, and every rule is used | BR-06 |
 | `MT-03` | Reduced motion removes animation, delay, transitions, hover lift, and button press movement while keeping open dialogs visible | Accessibility baseline |
 | `MT-04` | `app.mjs` marks views and titles, interaction states transition, and the panorama theme loads after the base sheet | BR-06 |
+| `MT-05` | One shared indicator is mounted on the sidebar and Home pivots, includes the accent edge and underline variants, and replaces the old per-tab active background | BR-06 |
+| `MT-06` | Navigation uses `startViewTransition` for `#view` when motion is allowed, falls back synchronously for the tour and reduced motion, and the page pseudo-elements are declared in CSS | BR-06, Accessibility baseline |
 
 The reduced-motion override is an accessibility baseline rather than a new business requirement: it removes the motion without hiding content or controls.
 
-The browser smoke check should still confirm that the tour, dialogs, and map remain usable while the entrance animations run, and that enabling "reduce motion" in the operating system leaves every control visible and operable.
+The browser smoke check should still confirm that the tour, dialogs, and map remain usable while the entrance animations run, that both tab indicators land on the selected item after a click, and that enabling "reduce motion" in the operating system leaves every control visible and operable without a page transition.
