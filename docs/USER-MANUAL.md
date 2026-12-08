@@ -61,6 +61,10 @@ transaction. [Official e-Pauti guide](https://odishalandrevenue.nic.in/OLRP_User
 - **Back up workspace** exports the imported workspace and its saved files. The standalone lookup list and saved search names are separate browser stores.
 - Bring a backup ZIP to another device or site address with **Import records**. Keep copies of any exports you need independently.
 
+## Motion and reduced motion
+
+Tab selection glides between items in the sidebar and on Home. Navigating between pages cross-fades and slides the work area while the sidebar and header update immediately. The app follows your device's reduced-motion setting: the page transition is skipped and the indicators update without movement. Dialogs, results, and controls remain visible either way. [Motion design](MOTION.md)
+
 ## Troubleshoot
 
 | Symptom | What to check |

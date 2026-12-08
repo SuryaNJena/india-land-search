@@ -35,6 +35,7 @@ Build the offline app with no `LANDREVIEW_API_BASE`. Tag releases through GitHub
 and use the archive produced by the tag workflow. The workflow verifies the
 extracted ZIP and attaches it to the corresponding GitHub release. The ZIP
 contains the guides, sample records, and local server after the documentation update.
+The latest published archive is [v0.1.4](https://github.com/SuryaNJena/india-land-search/releases/tag/v0.1.4).
 See [local build commands](DEVELOPER-GUIDE.md#build-run-and-verify).
 
 ## Browser data during a migration

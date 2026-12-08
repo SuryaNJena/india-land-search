@@ -7,6 +7,8 @@ records you need.
 
 [Open GitHub Pages](https://suryanjena.github.io/india-land-search/) · [Open ChatGPT Sites](https://landreview-odisha.thinwave16.chatgpt.site/) · [Download the latest portable release](https://github.com/SuryaNJena/india-land-search/releases/latest)
 
+**Latest release:** [v0.1.4](https://github.com/SuryaNJena/india-land-search/releases/tag/v0.1.4) · [Portable ZIP](https://github.com/SuryaNJena/india-land-search/releases/download/v0.1.4/LandReview-portable.zip) · [Changelog](CHANGELOG.md)
+
 ## Government data notice
 
 Official land records and cadastral maps displayed here come from the relevant government portals. India Land Search claims no ownership of that data and has obtained no separate licence to reuse it. The data is shown only for the contest demonstration. For authoritative records and permitted reuse, consult the issuing government authority and its published terms. [Data sources and terms](docs/DATA-SOURCES.md)
@@ -19,6 +21,10 @@ Official land records and cadastral maps displayed here come from the relevant g
 - **Try it with sample records.** On a hosted site, choose **Take a tour**. For the offline demo, extract the release ZIP, run `node serve.mjs` with Node.js 24, and open the URL printed in the terminal.
 
 Live coverage varies by state. Odisha has village-scoped name lookup, plot records and maps. Chhattisgarh, Bihar and Uttar Pradesh have pilot parcel lookup and map tools. Statewide live name-only search needs an authorised production dataset. See the coverage table below. [User manual](docs/USER-MANUAL.md) · [Data coverage and attribution](docs/DATA-SOURCES.md)
+
+## Motion and reduced motion
+
+Tab selection glides between items in the sidebar and on the Home pivots, and navigation cross-fades the work area instead of replacing it abruptly. The effects use the View Transitions API where available and fall back to a short fade. If your device requests reduced motion, the page transition is skipped and the indicators update without movement. [Motion design](docs/MOTION.md)
 
 ## Architecture
 
@@ -51,6 +57,7 @@ reference data and fictional records. [Developer guide](docs/DEVELOPER-GUIDE.md)
 | [User manual](docs/USER-MANUAL.md) | Searching, map review, RoR exports, payment handoff, and troubleshooting |
 | [Developer guide](docs/DEVELOPER-GUIDE.md) | Local setup, runtime paths, verification, and releases |
 | [Deployment runbook](docs/DEPLOYMENT.md) | GitHub Pages, ChatGPT Sites, and OCI operations |
+| [Motion design](docs/MOTION.md) | Tab selection, page transitions, and reduced-motion behaviour |
 | [Changelog](CHANGELOG.md) | Live-site changes and the features in each tagged download |
 | [Contributor guide](AGENTS.md) and [Codex evidence](docs/CODEX-EVIDENCE.md) | Repository conventions and project evidence |
 
