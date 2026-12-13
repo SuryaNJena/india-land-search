@@ -85,7 +85,6 @@ name review are available across states. [Source data and attribution](docs/DATA
 | Andaman and Nicobar Islands | Yes | — | — | — | — | Official records portal |
 | Andhra Pradesh | Yes | — | — | Portal (citizen login) | — | Official records portal |
 | Arunachal Pradesh | Yes | — | — | — | — | Official land services |
-
 | Chandigarh | Yes | — | — | — | — | Official records portal |
 | Dadra and Nagar Haveli and Daman and Diu | Yes | — | — | Portal (DNH) | — | Official UT services |
 | Delhi | Yes | — | — | — | — | Official records portal |
