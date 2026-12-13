@@ -32,6 +32,12 @@ async function inspect(browser,state,address) {
   const seen=new Set();
   await context.route('**/*',async route=>{
     const request=route.request();
+    const target=new URL(request.url());
+    if(request.resourceType()==='image'&&target.origin===origin&&/(?:wms|MapInfo|tile)/i.test(target.pathname)){
+      const shape=requestShape(request.url());
+      const key=JSON.stringify(shape);
+      if(!seen.has(key)&&seen.size<40){seen.add(key);console.log(JSON.stringify({state,stage:'map-image-request',...shape}));}
+    }
     if(requests>=130||!publicViewerRequest(origin,request.url(),request.resourceType(),request.method())) return route.abort();
     const isData=['xhr','fetch'].includes(request.resourceType());
     if(isData&&dataRequests>=30) return route.abort();
@@ -50,8 +56,8 @@ async function inspect(browser,state,address) {
       if(raw&&typeof raw==='object'&&!Array.isArray(raw)) {
         bodyKeys=Object.keys(raw).sort();
         for(const [key,value] of Object.entries(raw)) {
-          if(/^(?:state(?:code)?|level(?:s|code|no|val|values)?|gis(?:code)?|district(?:code)?|taluka(?:code)?|village(?:code)?|loc(?:ation)?code|selectedlevels)$/i.test(key)&&
-            /^(?:[a-z0-9_,/-]{1,120})$/i.test(String(value))) locationFields[key]=value;
+          if(/^(?:state(?:code)?|level(?:s|code|no|val|values)?|gis(?:code)?|dist_code|circle_code|location|district(?:code)?|taluka(?:code)?|village(?:code)?|loc(?:ation)?code|selectedlevels|codes|logedlevels|srs|kide|plotno|plotid)$/i.test(key)&&
+            /^(?:[a-z0-9_,/:-]{1,120})$/i.test(String(value))) locationFields[key]=value;
         }
       }
     } catch {}
@@ -61,7 +67,7 @@ async function inspect(browser,state,address) {
     console.log(JSON.stringify({state,stage:'request',method:request.method(),status:response.status(),...shape,
       type:(response.headers()['content-type']??'').split(';')[0],bodyKeys,locationFields}));
     if(response.ok()&&/json/i.test(response.headers()['content-type']??'')&&
-      /(?:district|circle|village|mouza|ListsAfterLevelGeoref|LevelLabels|MapInfo|geometry|parcels)/i.test(shape.path)&&
+      /(?:district|circle|village|mouza|ListsAfterLevelGeoref|LevelLabels|MapInfo|geometry|parcels|getAllDagsFromDharitree|kidelistFromGisCodeMH)/i.test(shape.path)&&
       !/(?:owner|detail|plotinfo|daginfo)/i.test(shape.path)) {
       pending.push((async()=>{
         try {
@@ -72,7 +78,9 @@ async function inspect(browser,state,address) {
           const first=arr?.[0];
           const fields=first&&typeof first==='object'?Object.keys(first):[];
           console.log(JSON.stringify({state,stage:'response-shape',path:shape.path,keys:Object.keys(data??{}).slice(0,20),count:arr?.length??null,firstFields:fields,
-            attributeFields:Object.keys(first?.attributes??first?.properties??{}),geometryType:first?.geometry?.type??null}));
+            attributeFields:Object.keys(first?.attributes??first?.properties??{}),geometryType:first?.geometry?.type??null,
+            locationSample:/(?:districts|circles|villages|ListsAfterLevelGeoref)$/i.test(shape.path)?Array.isArray(first)?first.slice(0,2):first&&typeof first==='object'?{code:first.code,value:first.value}:null:undefined,
+            listSample:/(?:getAllDagsFromDharitree|kidelistFromGisCodeMH)$/i.test(shape.path)&&Array.isArray(arr)?arr.slice(0,2).map(item=>typeof item==='object'?Object.keys(item??{}):typeof item):undefined}));
         } catch {}
       })());
     }
@@ -107,6 +115,15 @@ async function inspect(browser,state,address) {
       // Continue only for public location setup; do not select a plot or open owner details.
       if(state==='Punjab'&&index>=1) break;
     }
+    if(state==='Maharashtra'&&process.argv.includes('--detail')) {
+      const plots=page.locator('#surveyNumber');
+      if(await plots.isVisible()&&!await plots.isDisabled()) {
+        const options=await plots.locator('option').evaluateAll(nodes=>nodes.map(el=>({value:el.value,text:el.textContent.trim()})));
+        const plot=options.find(x=>x.value&&/^\d+(?:\/\d+)*$/.test(x.text));
+        if(plot) {await plots.selectOption(plot.value,{timeout:2500});await page.waitForTimeout(2000);
+          console.log(JSON.stringify({state,stage:'public-plot-selected',plot:plot.text}));}
+      }
+    }
     if(!menus.length&&combos) {
       for(let index=0;index<Math.min(combos,4);index++) {
         const field=page.getByRole('combobox').nth(index);
@@ -124,6 +141,22 @@ async function inspect(browser,state,address) {
         await page.waitForTimeout(1500);
       }
     }
+    if(state==='Assam'&&process.argv.includes('--detail')) {
+      const search=page.getByText(/Search Dags/i).first();
+      if(await search.isVisible()) await search.click({timeout:2000});
+      await page.waitForTimeout(1000);
+      console.log(JSON.stringify({state,stage:'dag-controls',combos:await page.getByRole('combobox').count(),
+        inputs:await page.locator('input:not([type=hidden])').evaluateAll(nodes=>nodes.map(el=>({type:el.type,placeholder:el.placeholder,role:el.getAttribute('role')})).slice(0,16))}));
+      // Select at most one publicly displayed Dag from the existing search menu.
+      const dag=page.getByRole('combobox').last();
+      if(await page.getByRole('combobox').count()>combos&&await dag.isVisible()&&!await dag.isDisabled()){
+        await dag.click({timeout:2000});const options=page.getByRole('option');const count=await options.count();
+        if(count){await options.first().click({timeout:2000});await page.waitForTimeout(1000);
+          const info=page.getByRole('button',{name:/View Dag Info/i}).first();
+          if(await info.isVisible()&&!await info.isDisabled()) await info.click({timeout:2000});
+          await page.waitForTimeout(2000);}
+      }
+    }
   } catch(error) {
     console.log(JSON.stringify({state,stage:'browser-probe',error:error.name}));
   } finally {await Promise.allSettled(pending);await context.close();}
@@ -132,7 +165,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
   const {chromium}=await import(pathToFileURL(process.env.LANDREVIEW_PLAYWRIGHT).href);
   const browser=await chromium.launch({headless:true});
   try {
-    const entries=Object.entries(viewers);
+    const names=process.argv.slice(2).filter(arg=>!arg.startsWith('--')); const entries=Object.entries(viewers).filter(([name])=>!names.length||names.includes(name));
     for(let i=0;i<entries.length;i+=2) await Promise.all(entries.slice(i,i+2).map(([state,address])=>inspect(browser,state,address)));
   }
   finally {await browser.close();}

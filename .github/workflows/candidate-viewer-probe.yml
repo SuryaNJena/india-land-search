@@ -28,7 +28,7 @@ jobs:
       - name: Observe public location requests
         env:
           LANDREVIEW_PLAYWRIGHT: ${{ runner.temp }}/landreview-browser/node_modules/playwright/index.mjs
-        run: node scripts/probe-public-viewer.mjs
+        run: node scripts/probe-public-viewer.mjs Assam Maharashtra --detail
   connectivity:
     if: github.event_name == 'workflow_dispatch' || github.head_ref == 'codex/assam-and-cadastral-candidates'
     runs-on: ubuntu-24.04
