@@ -99,6 +99,8 @@ export function mountOdishaLookup(root,mode,{escape,tag,onSave,onRevenue,initial
   const field=code=>get('[data-odisha-field="'+code+'"]');
   const manual=code=>get('[data-odisha-code="'+code+'"]');
   const form=get('[data-odisha-lookup]'), submit=form.querySelector('[type="submit"]');
+  // The state picker reuses the container; the original form identifies this mount.
+  const isMounted=()=>root.isConnected&&root.contains(form);
   const output=get('[data-odisha-output]'), status=get('[data-odisha-lookup-status]'), locationStatus=get('[data-location-status]');
   const value=key=>form.elements.namedItem(key)?.value??'';
   const directMap=get('[data-direct-map]');
@@ -136,6 +138,7 @@ export function mountOdishaLookup(root,mode,{escape,tag,onSave,onRevenue,initial
   }
 
   async function officialOptions(index,selection) {
+    if(!isMounted())return;
     const parts=fields.slice(0,index).map(({code})=>field(code).value);
     if (parts.some(code=>!code)) return;
     locationRequest?.abort();
@@ -148,7 +151,7 @@ export function mountOdishaLookup(root,mode,{escape,tag,onSave,onRevenue,initial
       const options=needsRI
         ? (await postOdisha('map-locations',{location:key},abort.signal)).options
         : await loadBhulekhLocations(key,abort.signal);
-      if (abort.signal.aborted || !root.isConnected) return;
+      if (abort.signal.aborted || !isMounted()) return;
       if (!Array.isArray(options)) throw Error('The portal did not return a location list.');
       const choices=options.map(({code,label})=>({value:code,label}));
       if (selection?.[code] && !choices.some(choice=>String(choice.value)===selection[code])) {
@@ -159,7 +162,7 @@ export function mountOdishaLookup(root,mode,{escape,tag,onSave,onRevenue,initial
       locationStatus.textContent=choices.length?'':'The portal has no '+label.toLowerCase()+' entries for this selection.';
       if (selection && field(code).value && index+1<fields.length) void officialOptions(index+1,selection);
     } catch(error) {
-      if (abort.signal.aborted) return;
+      if (abort.signal.aborted || !isMounted()) return;
       locationStatus.textContent=error.message+' You can enter official codes below.';
       get('[data-manual-codes]').open=true;
     }
@@ -218,9 +221,9 @@ export function mountOdishaLookup(root,mode,{escape,tag,onSave,onRevenue,initial
   async function save(entry,message) {
     try {
       if (onSave) await onSave(entry);
-      if (root.isConnected) status.textContent=message;
+      if (isMounted()) status.textContent=message;
     } catch {
-      if (root.isConnected) status.textContent=message+' This browser could not save it to Workspace.';
+      if (isMounted()) status.textContent=message+' This browser could not save it to Workspace.';
     }
   }
 
@@ -389,7 +392,7 @@ export function mountOdishaLookup(root,mode,{escape,tag,onSave,onRevenue,initial
           submit.disabled=true;
           status.textContent='Looking for a published copy of the sheet…';
           const maps=await localMaps();
-          if (abort.signal.aborted || !root.isConnected) return;
+          if (abort.signal.aborted || !isMounted()) return;
           const copies=maps.villages?.[mapLocation(place)];
           if (copies?.[sheet]) {
             const sheets=Object.fromEntries(Object.entries(copies).map(([code,data])=>
@@ -417,12 +420,12 @@ export function mountOdishaLookup(root,mode,{escape,tag,onSave,onRevenue,initial
           data=await postOdisha('maps',{location:mapLocation(place),sheet,parcel:{number}},abort.signal);
           if (!data.info && !data.area && !data.khata) throw Error('BhuNaksha returned no Plot Info for that number.');
         } catch(error) {
-          if (abort.signal.aborted || !root.isConnected) return;
+          if (abort.signal.aborted || !isMounted()) return;
           directPlot(place,sheet,number);
           status.textContent=error.message+' You can open the official response below.';
           return;
         }
-        if (abort.signal.aborted || !root.isConnected) return;
+        if (abort.signal.aborted || !isMounted()) return;
         renderPlot(place,sheet,number,data);
         await save({kind:'plot',place,sheet,number,data},'Plot Info loaded.');
       } else {
@@ -437,12 +440,12 @@ export function mountOdishaLookup(root,mode,{escape,tag,onSave,onRevenue,initial
             await pause(abort.signal);
           }
         }
-        if (abort.signal.aborted || !root.isConnected) return;
+        if (abort.signal.aborted || !isMounted()) return;
         renderReport(place,khata,pages);
         await save({kind:'ror',place,khata,data:pages},'Both RoR pages are ready.');
       }
     } catch(error) {
-      if (!abort.signal.aborted) status.textContent=error instanceof TypeError
+      if (!abort.signal.aborted && isMounted()) status.textContent=error instanceof TypeError
         ? 'The official report could not be read here. You can open the official portal.' : error.message;
     } finally {
       if (lookupRequest===abort) submit.disabled=false;
@@ -477,7 +480,7 @@ export function mountOdishaLookup(root,mode,{escape,tag,onSave,onRevenue,initial
       if(needsRI && runtime.hosted && place.portalCode && !place.riCode){
         locationStatus.textContent='Finding the revenue circle…';
         place=await resolveRI(place,async(key,signal)=>(await postOdisha('map-locations',{location:key},signal)).options,controller.signal)??place;
-        if(controller.signal.aborted || !root.isConnected)return;
+        if(controller.signal.aborted || !isMounted())return;
         if(place.riCode)rememberPlace(place);
       }
       chosen=lookupPlace(place)??{};
@@ -499,12 +502,12 @@ export function mountOdishaLookup(root,mode,{escape,tag,onSave,onRevenue,initial
   } else {
     locationStatus.textContent='Loading Odisha districts…';
     void localVillages().then(list=>{
-      if (!root.isConnected) return;
+      if (!isMounted()) return;
       rows=list;
       staticOptions(0);
       locationStatus.textContent='';
     }).catch(error=>{
-      if (!root.isConnected) return;
+      if (!isMounted()) return;
       locationStatus.textContent=error.message+' You can enter official codes below.';
       get('[data-manual-codes]').open=true;
     });

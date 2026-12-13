@@ -399,7 +399,7 @@ try {
   await hostedContext.route('**/*',offlineGuard);
   page=await hostedContext.newPage();
   page.setDefaultTimeout(8000);
-  page.on('pageerror',error=>errors.push(error.message));
+  page.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});
   const mapPage=new URL('interactive-map-smoke',url);
   await page.route(mapPage.href+'*',route=>route.fulfill({contentType:'text/html',body:
     '<!doctype html><title>Interactive Odisha map fixture</title><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./field-panorama.css">'+
@@ -578,9 +578,17 @@ try {
     const i=request.levels.length;
     return route.fulfill({json:{options:[{code:goaLevels[i],label:['North Goa','Bardez','Aldona','Village sheet'][i]}]}});
   });
+  let pendingOdisha,releaseOdisha;
+  const odishaStarted=new Promise(resolve=>{pendingOdisha=resolve;});
+  const odishaRelease=new Promise(resolve=>{releaseOdisha=resolve;});
+  await page.route('**/api/odisha/map-locations',async route=>{pendingOdisha();await odishaRelease;await route.fulfill({status:502,json:{error:'Retired location response'}});});
   await page.goto(url.href);
   await click('Village maps');
+  await page.locator('#official-state').selectOption('Odisha');
+  await Promise.race([odishaStarted,new Promise((_,reject)=>setTimeout(()=>reject(Error('Odisha location request did not start')),5000))]);
   await page.locator('#official-state').selectOption('Goa');
+  releaseOdisha();
+  await page.unroute('**/api/odisha/map-locations');
   const goa=page.locator('#other-state-sources');
   for(const [i,label] of ['District','Taluka','Village','Sheet'].entries()) {
     await goa.getByLabel(label,{exact:true}).selectOption(goaLevels[i]);
