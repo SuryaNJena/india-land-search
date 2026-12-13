@@ -2,13 +2,24 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeStateMapReader} from '../worker/odisha.mjs';
 import {stateSources} from '../dist/state-sources.mjs';
+import {portals} from '../dist/portals.mjs';
 
-test('all five states provide HTTPS links to the official lookup and map',()=>{
-  assert.deepEqual(Object.keys(stateSources),['Chhattisgarh','Bihar','Jharkhand','Rajasthan','Uttar Pradesh']);
+test('configured states provide HTTPS links to the official lookup and map',()=>{
+  assert.deepEqual(Object.keys(stateSources),['Chhattisgarh','Bihar','Jharkhand','Rajasthan','Uttar Pradesh','Andhra Pradesh']);
   for (const source of Object.values(stateSources)) {
     assert.match(source.records,/^https:\/\//);
     assert.match(source.map,/^https:\/\//);
   }
+});
+
+test('Andhra Pradesh opens the current citizen viewer and requires official verification',async()=>{
+  const source=stateSources['Andhra Pradesh'];
+  assert.equal(source.map,'https://bhunaksha.ap.gov.in/bhunakshalpm/28/index.jsp');
+  assert.equal(portals.find(p=>p.name==='Andhra Pradesh').map,source.map);
+  assert.match(source.reason,/OTP.*CAPTCHA/i);
+  assert.equal(source.mapState,undefined);
+  const read=makeStateMapReader(()=>{throw Error('An authenticated portal must not be queried by the public relay');});
+  await assert.rejects(()=>read({state:'Andhra Pradesh',levels:[]}),{status:400});
 });
 
 test('live map directory keeps leading zeroes and scopes requests to a fixed host',async()=>{
