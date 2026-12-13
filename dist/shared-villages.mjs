@@ -4,7 +4,14 @@ import {villageSpelling,villageSpellingScore} from './village-matching.mjs';
 const storageKey='india-land-search.selected-villages.v1';
 const verified=/^[1-9]\d{0,2}-[1-9]\d{0,2}-[1-9]\d{0,4}$/;
 const items=new Map();
-export const placeKey=place=>(place.state??'Odisha')+'/'+(place.lgd || place.id || place.portalCode);
+export function placeKey(place){
+  const state=place.state??'Odisha';
+  const id=place.lgd || place.id || place.portalCode;
+  if(state==='Odisha')return state+'/'+id;
+  // Survey snapshots can repeat a reference ID across administrative areas.
+  const locality=[place.district,place.tehsil,place.village].map(value=>encodeURIComponent(normalize(value??'')));
+  return [state,...locality,id].join('/');
+}
 function compact(place) {
   const {id,lgd,village,local,aliases,tehsil,district,ri,state='Odisha',riCode,portalCode,districtCode,center}=place;
   return {id,lgd,village,local,aliases,tehsil,district,ri,state,riCode,portalCode,districtCode,center};

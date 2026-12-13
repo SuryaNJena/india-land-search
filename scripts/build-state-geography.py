@@ -12,7 +12,9 @@ from shapely.geometry import shape
 
 PROJECTION = Transformer.from_crs("EPSG:7755", "EPSG:4326", always_xy=True)
 ORIGIN = (810000, 170000)
-PILOT = {"cg", "br", "jh", "rj", "up"}
+# Odisha keeps its separately verified LGD crosswalk. District and village
+# archives for the remaining jurisdictions use their NWDP state filenames.
+REGIONS = set("an ap ar as br ch cg dh dl ga gj hr hp jk jh ka kl la ld mp mh mn ml mz nl py pb rj sk tn ts tr up uk wb".split())
 INVALID_CODES = {"", "0", "999999"}
 
 
@@ -78,8 +80,13 @@ def district_layers(source, output):
 
 
 def village_layers(code, source, output):
-    outlines = defaultdict(list)
+    outlines = defaultdict(dict)
     villages = {}
+    village_areas = {}
+    outline_centers = {}
+    district_code_alias = {"la": "ld", "ld": "lk"}.get(code, code)
+    district_file = output / f"region-{district_code_alias}-districts.json"
+    district_ids = {district["code"] for district in json.loads(district_file.read_text(encoding="utf-8"))}
     for feature in features(source):
         p = feature["properties"]
         ident, village, district, tehsil, district_code = [
@@ -91,9 +98,15 @@ def village_layers(code, source, output):
         if geometry.is_empty or geometry.geom_type not in {"Polygon","MultiPolygon"}:
             continue
         parts = records(geometry)
-        center = lonlat(max(parts, key=lambda part: part.area).representative_point())
+        largest = max(parts, key=lambda part: part.area)
+        center = lonlat(largest.representative_point())
+        # Keep the directory's established district, source ID, name identity.
         villages[(district_code, ident, village)] = [ident, village, district, tehsil, district_code, *center]
-        if code == "cg":
+        village_key = (district_code, ident, village, tehsil)
+        if largest.area > village_areas.get(village_key, -1):
+            village_areas[village_key] = largest.area
+            outline_centers[village_key] = center
+        if district_code in district_ids:
             polygons = []
             for part in parts:
                 exterior = encode_ring(ring_points(part.exterior))
@@ -101,10 +114,13 @@ def village_layers(code, source, output):
                     holes = [encoded for ring in part.interiors if (encoded := encode_ring(ring_points(ring)))]
                     polygons.append("!".join([exterior, *holes]))
             if polygons:
-                outlines[district_code].append([ident, village, tehsil, *center, ":".join(polygons)])
+                outlines[district_code].setdefault(village_key, []).extend(polygons)
     for code_id, rows in outlines.items():
-        write(output / f"region-{code}-boundaries-{code_id}.json", sorted(rows))
+        layer = [[key[1], key[2], key[3], *outline_centers[key], ":".join(polygons)]
+                 for key, polygons in rows.items()]
+        write(output / f"region-{code}-boundaries-{code_id}.json", sorted(layer))
     write(output / f"region-{code}-villages.json", {"rows":sorted(villages.values())})
+    write(output / f"region-{code}-outline-index.json", sorted(outlines))
     return len(villages)
 
 
@@ -112,13 +128,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archives", type=Path)
     parser.add_argument("--output", type=Path, default=Path("dist"))
+    parser.add_argument("--regions", nargs="+", choices=sorted(REGIONS | {"district"}), help="Process only these archives")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     for source in sorted(args.archives.glob("*.zip")):
         code = source.stem
+        if args.regions and code not in args.regions:
+            continue
         if code == "district":
             count = district_layers(source, args.output)
-        elif code in PILOT:
+        elif code in REGIONS:
             count = village_layers(code, source, args.output)
         else:
             continue

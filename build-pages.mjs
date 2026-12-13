@@ -34,7 +34,7 @@ const files=[
   'odisha-boundary-districts.json','odisha-boundaries.mjs','odisha-live-search.mjs','odisha-lookup-source.mjs',
   'odisha-lookup.mjs','offline-worker.js','village-finder.mjs','villages.json','workspace-maps.mjs'
 ];
-files.push(...(await readdir(source)).filter(file=>/^(?:odisha-boundaries-[a-z]+|region-[a-z]{2}-(?:districts|villages|boundaries-\d+))\.json$/.test(file)));
+files.push(...(await readdir(source)).filter(file=>/^(?:odisha-boundaries-[a-z]+|region-[a-z]{2}-(?:districts|villages|outline-index|boundaries-\d+))\.json$/.test(file)));
 const bhuOrigins=mapOrigins.sort().join(' ');
 const csp=["default-src 'self'", "script-src 'self'", "worker-src 'self'", "manifest-src 'self'", "connect-src 'self' "+new URL(reportPortal).origin+(apiOrigin?' '+apiOrigin:''), "img-src 'self' data: blob: https://tile.openstreetmap.org https://upbhunaksha.gov.in "+bhuOrigins,
   "form-action 'self' "+bhuOrigins, "style-src 'self' 'unsafe-inline'", "object-src 'none'", "base-uri 'none'"].join('; ');

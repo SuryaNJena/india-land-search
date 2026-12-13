@@ -84,6 +84,12 @@ html:has(body.tour-document){scrollbar-width:thin;scrollbar-color:#875371 #30203
 .plot-profile .table-scroll{max-width:100%}
 .revenue-card{max-width:850px}
 .revenue-card .actions{margin:12px 0;gap:12px}
+.atlas-navigation{order:-3;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;padding:8px;background:var(--panel);border:1px solid var(--line);color:var(--ink)}
+.atlas-navigation-path{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0;flex:1 1 220px}
+.atlas-navigation-path .button{min-height:44px;padding:7px 11px;white-space:normal;text-align:left}
+.atlas-current{display:inline-flex;align-items:center;min-height:44px;padding:5px 8px;font-weight:600;border-left:3px solid #ffa6c8;overflow-wrap:anywhere}
+.atlas-navigation .atlas-district{flex:1 1 180px;min-width:0;padding:0;margin:0}
+.atlas-navigation .atlas-district select{width:100%;min-height:44px}
 .atlas-district{padding:6px 8px;margin:0}
 .atlas-attribution{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;padding:5px 8px;overflow-wrap:anywhere}
 .panorama-explorer .lr-map-coordinates,.lr-parcel-map .lr-map-coordinates{align-items:flex-end;gap:7px}

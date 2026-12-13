@@ -89,8 +89,11 @@ Rajasthan provide official map and records links.
 ## State and village lookup
 
 Choose a state on Home or in the official lookup tabs. The atlas loads its
-district layer. In Odisha and Chhattisgarh, choose a district to open the
-available reference village outlines. Select a village on the map or through
+district layer. In Odisha, Chhattisgarh, Bihar, Jharkhand, Rajasthan, and Uttar
+Pradesh, choose a district to open the available reference village outlines.
+Use **India overview** or the state **districts** button above the map to move
+back to a wider area. The current map location is shown beside these buttons.
+Select a village on the map or through
 **Find a village by name** and open **Village maps** to continue. Some official
 cadastral directories use different spellings or administrative areas. Confirm
 the location in the official dropdowns if the app cannot match it.

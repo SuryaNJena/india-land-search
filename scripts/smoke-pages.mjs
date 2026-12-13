@@ -29,6 +29,12 @@ try {
   assert.equal(cgDistricts.length,28);
   const cgVillages=await (await asset('region-cg-villages.json', /^application\/json/)).json();
   assert.ok(cgVillages.rows.some(row=>row[1]==='Adhchara'));
+  for (const state of ['br','jh','rj','up']) {
+    const index=await (await asset('region-'+state+'-outline-index.json', /^application\/json/)).json();
+    assert.ok(index.length>1);
+    const outlines=await (await asset('region-'+state+'-boundaries-'+index[0]+'.json', /^application\/json/)).json();
+    assert.ok(outlines.length);
+  }
   assert.match(home,/img-src [^;]+https:\/\/upbhunaksha\.gov\.in/);
   await asset('app.webmanifest', /^application\/manifest\+json/);
   await asset('offline-worker.js', /^text\/javascript/);
