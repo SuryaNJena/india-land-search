@@ -560,7 +560,8 @@ function stateMapGeometry(geometryText,gis,strict=false) {
 
 export function makeStateMapReader(fetcher=fetch) {
   async function read(url,fields,limit=128*1024,json=false,session) {
-    const init={redirect:'manual',signal:AbortSignal.timeout(8500)};
+    // Keep a bounded longer deadline only for large Maharashtra vector response bodies.
+    const init={redirect:'manual',signal:AbortSignal.timeout(session&&limit===maxMapBytes?25000:8500)};
     if (fields) Object.assign(init,{method:'POST',body:json?JSON.stringify(fields):new URLSearchParams(fields),
       ...(json?{headers:{'Content-Type':'application/json'}}:{})});
     if(session?.size) init.headers={...init.headers,cookie:[...session].map(([key,value])=>key+'='+value).join('; ')};
