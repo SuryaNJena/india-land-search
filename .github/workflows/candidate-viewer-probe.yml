@@ -1,0 +1,45 @@
+name: Qualify Assam and candidate cadastral viewers
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/probe-public-viewer.mjs'
+      - 'scripts/probe-state-map-sources.mjs'
+      - '.github/workflows/candidate-viewer-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'codex/assam-and-cadastral-candidates'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install diagnostic browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/landreview-browser" --no-audit --no-fund --no-package-lock playwright@1.56.1
+          node "$RUNNER_TEMP/landreview-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Observe public location requests
+        env:
+          LANDREVIEW_PLAYWRIGHT: ${{ runner.temp }}/landreview-browser/node_modules/playwright/index.mjs
+        run: node scripts/probe-public-viewer.mjs
+  connectivity:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'codex/assam-and-cadastral-candidates'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check remaining public viewers
+        run: node scripts/probe-state-map-sources.mjs Maharashtra Uttarakhand Punjab "Madhya Pradesh" "Himachal Pradesh" Nagaland Manipur Kerala Rajasthan Gujarat Jharkhand
+
