@@ -3,7 +3,9 @@ import {pathToFileURL} from 'node:url';
 
 const viewers={
   Assam:'https://bhunaksha.assam.gov.in/',
-  Maharashtra:'https://mahabhunakasha.mahabhumi.gov.in/27/'
+  Maharashtra:'https://mahabhunakasha.mahabhumi.gov.in/27/',
+  Punjab:'https://jamabandi.punjab.gov.in/CadastralMap.aspx',
+  Manipur:'https://gisvillages.elandmanipur.mn.gov.in/'
 };
 const denied=/(?:login|logout|auth|captcha|otp|password|credential|registration|signin|signup)/i;
 export function publicViewerRequest(origin,address,type,method) {
@@ -25,11 +27,15 @@ export function requestShape(address) {
 async function inspect(browser,state,address) {
   const context=await browser.newContext({ignoreHTTPSErrors:false});
   const origin=new URL(address).origin;
-  let requests=0;
+  let requests=0, dataRequests=0;
+  const pending=[];
   const seen=new Set();
   await context.route('**/*',async route=>{
     const request=route.request();
-    if(requests>=80||!publicViewerRequest(origin,request.url(),request.resourceType(),request.method())) return route.abort();
+    if(requests>=130||!publicViewerRequest(origin,request.url(),request.resourceType(),request.method())) return route.abort();
+    const isData=['xhr','fetch'].includes(request.resourceType());
+    if(isData&&dataRequests>=30) return route.abort();
+    if(isData) dataRequests++;
     requests++;
     return route.continue();
   });
@@ -38,11 +44,38 @@ async function inspect(browser,state,address) {
     const request=response.request();
     if(new URL(request.url()).origin!==origin||!['xhr','fetch','document'].includes(request.resourceType())) return;
     const shape=requestShape(request.url());
-    const key=JSON.stringify([request.method(),shape,response.status()]);
+    let bodyKeys=[], locationFields={};
+    try {
+      const raw=request.postDataJSON();
+      if(raw&&typeof raw==='object'&&!Array.isArray(raw)) {
+        bodyKeys=Object.keys(raw).sort();
+        for(const [key,value] of Object.entries(raw)) {
+          if(/^(?:state(?:code)?|level(?:s|code|no|val|values)?|gis(?:code)?|district(?:code)?|taluka(?:code)?|village(?:code)?|loc(?:ation)?code|selectedlevels)$/i.test(key)&&
+            /^(?:[a-z0-9_,/-]{1,120})$/i.test(String(value))) locationFields[key]=value;
+        }
+      }
+    } catch {}
+    const key=JSON.stringify([request.method(),shape,response.status(),bodyKeys,locationFields]);
     if(seen.has(key)||seen.size>=40) return;
     seen.add(key);
     console.log(JSON.stringify({state,stage:'request',method:request.method(),status:response.status(),...shape,
-      type:(response.headers()['content-type']??'').split(';')[0]}));
+      type:(response.headers()['content-type']??'').split(';')[0],bodyKeys,locationFields}));
+    if(response.ok()&&/json/i.test(response.headers()['content-type']??'')&&
+      /(?:district|circle|village|mouza|ListsAfterLevelGeoref|LevelLabels|MapInfo|geometry|parcels)/i.test(shape.path)&&
+      !/(?:owner|detail|plotinfo|daginfo)/i.test(shape.path)) {
+      pending.push((async()=>{
+        try {
+          const size=Number(response.headers()['content-length']??0);
+          if(!size||size>2*1024*1024) return;
+          const data=await response.json();
+          const arr=Array.isArray(data)?data:Object.values(data??{}).find(Array.isArray);
+          const first=arr?.[0];
+          const fields=first&&typeof first==='object'?Object.keys(first):[];
+          console.log(JSON.stringify({state,stage:'response-shape',path:shape.path,keys:Object.keys(data??{}).slice(0,20),count:arr?.length??null,firstFields:fields,
+            attributeFields:Object.keys(first?.attributes??first?.properties??{}),geometryType:first?.geometry?.type??null}));
+        } catch {}
+      })());
+    }
   });
   try {
     await page.goto(address,{waitUntil:'domcontentloaded',timeout:20000});
@@ -59,36 +92,49 @@ async function inspect(browser,state,address) {
     console.log(JSON.stringify({state,stage:'location-controls',menus,combos}));
     // One actual district/category choice through normal public controls.
     const select=page.locator('select').filter({has:page.locator('option')});
-    for(let index=0;index<Math.min(await select.count(),4);index++) {
+    for(let index=0;index<Math.min(await select.count(),5);index++) {
       const field=select.nth(index);
       if(!await field.isVisible()||await field.isDisabled()) continue;
       const choices=await field.locator('option').evaluateAll(nodes=>nodes.map(el=>({value:el.value,text:el.textContent.trim(),disabled:el.disabled})));
       if(choices.length<2) continue;
       const options=choices.filter(x=>x.value&&!x.disabled&&!/select|choose|--/i.test(x.text));
       if(!options.length) continue;
-      await field.selectOption(options[0].value,{timeout:2500});
+      const chosen=options.find(x=>x.value!==undefined&&x.value!==null&&x.value!==''&&x.value!==options[0].value)??options[0];
+      await field.selectOption(chosen.value,{timeout:2500});
       await page.waitForTimeout(1500);
-      console.log(JSON.stringify({state,stage:'location-selected',field:index,optionCount:options.length,
+      console.log(JSON.stringify({state,stage:'location-selected',field:index,optionCount:options.length,selection:{value:chosen.value,label:chosen.text},
         menus:await page.locator('select').evaluateAll(nodes=>nodes.map(el=>({id:el.id,name:el.name,options:el.options.length})))}));
       // Continue only for public location setup; do not select a plot or open owner details.
-      if(index>=2) break;
+      if(state==='Punjab'&&index>=1) break;
     }
     if(!menus.length&&combos) {
-      const field=page.getByRole('combobox').first();
-      if(await field.isVisible()) {
+      for(let index=0;index<Math.min(combos,4);index++) {
+        const field=page.getByRole('combobox').nth(index);
+        if(!await field.isVisible()||await field.isDisabled()) break;
         await field.click({timeout:2500});
-        await page.waitForTimeout(1000);
-        console.log(JSON.stringify({state,stage:'custom-location-control',options:await page.getByRole('option').count()}));
+        await page.waitForTimeout(800);
+        const options=page.getByRole('option');
+        const count=await options.count();
+        console.log(JSON.stringify({state,stage:'custom-location-control',field:index,options:count}));
+        if(!count) break;
+        const choice=options.first();
+        const label=await choice.textContent();
+        await choice.click({timeout:2500});
+        console.log(JSON.stringify({state,stage:'custom-location-selected',field:index,label}));
+        await page.waitForTimeout(1500);
       }
     }
   } catch(error) {
     console.log(JSON.stringify({state,stage:'browser-probe',error:error.name}));
-  } finally {await context.close();}
+  } finally {await Promise.allSettled(pending);await context.close();}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
   const {chromium}=await import(pathToFileURL(process.env.LANDREVIEW_PLAYWRIGHT).href);
   const browser=await chromium.launch({headless:true});
-  try {await Promise.all(Object.entries(viewers).map(([state,address])=>inspect(browser,state,address)));}
+  try {
+    const entries=Object.entries(viewers);
+    for(let i=0;i<entries.length;i+=2) await Promise.all(entries.slice(i,i+2).map(([state,address])=>inspect(browser,state,address)));
+  }
   finally {await browser.close();}
 }
 
