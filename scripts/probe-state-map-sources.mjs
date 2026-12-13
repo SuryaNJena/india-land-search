@@ -87,6 +87,14 @@ async function verifyGoa(map,client) {
     await new Promise(resolve=>setTimeout(resolve,500));
     const response=await fetch(url,init);
     console.log(JSON.stringify({state,request:url.pathname,method:init.method??'GET',status:response.status}));
+    if(url.searchParams.get('OP')==='5' && response.ok) {
+      try {
+        const body=await response.clone().json();
+        console.log(JSON.stringify({state,stage:'plot-response-shape',keys:Object.keys(body),hasData:body.has_data,
+          plotNo:body.plotNo,ID:body.ID,gisCode:body.gisCode,infoType:typeof body.info,
+          infoLength:typeof body.info==='string'?body.info.length:0}));
+      } catch { console.log(JSON.stringify({state,stage:'plot-response-shape',format:'non-JSON'})); }
+    }
     return response;
   },{Goa:{map,mapState:'30',levels:['District','Taluka','Village','Sheet'],trailing}});
   try {
@@ -100,12 +108,16 @@ async function verifyGoa(map,client) {
         const chosen=options[0];levels.push(chosen.code);labels.push(chosen.label);
       }
       const data=await read({state,levels,map:true});
-      const parcel=data.features.find(({properties})=>/^\d{1,12}(?:\/\d{1,12}){0,5}$/.test(properties.kide));
-      if(!parcel) throw Error('No plot number in the supported format');
-      const detail=await read({state,levels,plot:parcel.properties.kide});
-      console.log(JSON.stringify({state,levels,labels,gis:data.gis,parcelCount:data.features.length,
-        plot:parcel.properties.kide,exactPlot:detail.gis===data.gis && detail.id===parcel.properties.id && detail.plot===parcel.properties.kide,
-        infoPresent:Boolean(detail.info)}));
+      console.log(JSON.stringify({state,stage:'geometry',levels,labels,gis:data.gis,parcelCount:data.features.length}));
+      const parcels=data.features.filter(({properties})=>/^\d{1,12}(?:\/\d{1,12}){0,5}$/.test(properties.kide));
+      for(const parcel of parcels.slice(0,2)) {
+        try {
+          const detail=await read({state,levels,plot:parcel.properties.kide});
+          const exactPlot=detail.gis===data.gis && detail.id===parcel.properties.id && detail.plot===parcel.properties.kide;
+          console.log(JSON.stringify({state,stage:'plot-info',levels,plot:parcel.properties.kide,exactPlot,infoPresent:Boolean(detail.info)}));
+          if(exactPlot) break;
+        } catch(error) { console.log(JSON.stringify({state,stage:'plot-info',levels,plot:parcel.properties.kide,error:error.message})); }
+      }
     }
   } catch(error) {
     console.log(JSON.stringify({state,stage:'live-contract',error:error.message}));
