@@ -583,8 +583,8 @@ export function makeStateMapReader(fetcher=fetch) {
       throw new PortalError('Choose a supported state and complete the official location fields.',400);
     }
     if (source.modern) {
-      const patterns=[/^U$/,/^\d{2}$/,/^\d{2}$/,/^\d{18}$/];
-      if(levels.some((code,index)=>!patterns[index].test(code))) throw new PortalError('Choose a verified Maharashtra urban cadastral location.',400);
+      const patterns=[/^[UR]$/,/^\d{2}$/,/^\d{2}$/,/^\d{18}$/];
+      if(levels.some((code,index)=>!patterns[index].test(code))) throw new PortalError('Choose a verified Maharashtra cadastral location.',400);
       const cookies=new Map();
       let target=new URL(source.map),initialized=false;
       for(let attempt=0;attempt<3;attempt++) {
@@ -615,13 +615,15 @@ export function makeStateMapReader(fetcher=fetch) {
         return {options:rows[0].flatMap(row=>typeof row?.code==='string'&&patterns[index].test(row.code)&&typeof row.value==='string'?
           [{code:row.code,label:row.value.trim().slice(0,150)}]:[])};
       }
-      const gis='UCM'+levels.slice(1).join('');
+      const gis=(levels[0]==='U'?'UCM':'RVM')+levels.slice(1).join('');
       if(plot!==undefined){
         const data=JSON.parse(await mh('rest/MapInfo/getPlotInfo',{giscode:gis,plotno:plot,srs:'4326'}));
-        const id=data?.plotid,info=plotText(data?.info);
+        const id=data?.plotid,ownerText=plotText(data?.info);
         if(data?.giscode!==gis||normalizeMapNumber(data?.plotno)!==normalizeMapNumber(plot)||
-          typeof id!=='string'||! /^[a-z0-9_-]{1,80}$/i.test(id)||!info) throw new PortalError('Maharashtra BhuNaksha did not return exact Plot Info.',404);
+          typeof id!=='string'||!/^[a-z0-9_-]{1,80}$/i.test(id)) throw new PortalError('Maharashtra BhuNaksha did not return exact Plot Info.',404);
         if(parcelId!==undefined&&id!==parcelId) throw new PortalError('The official plot number resolves to a different parcel. Open the official map for this selection.',409);
+        const area=plotText(data.formatedArea)||((typeof data.area==='number'||typeof data.area==='string')?plotText(String(data.area)):'');
+        const info=[ownerText,area?'Area (official source): '+area:'',!ownerText?'Owner details were not returned by this source.':''].filter(Boolean).join('\n');
         return {gis,id,plot:String(data.plotno),info,record:source.records};
       }
       const extent=JSON.parse(await mh('rest/MapInfo/getVVVVExtentGeoref',{giscode:gis,srs:'4326'}));

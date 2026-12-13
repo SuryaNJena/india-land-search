@@ -83,21 +83,29 @@ async function production(){
     }catch(error){console.log(JSON.stringify({deployment:name,error:error.cause?.code??error.message}));}
   }
 }
-async function verifyMaharashtraAdapter(){
-  const levels=['U','05','01','000000000000000502'];
-  const read=makeStateMapReader(async(url,init)=>{await pause();const r=await fetch(url,init);console.log(JSON.stringify({state:'Maharashtra',path:url.pathname,status:r.status}));return r;});
+async function verifyMaharashtraAdapter(levels,expectedId,verifyDirectory=true){
+  const read=makeStateMapReader(async(url,init)=>{
+    await pause();const r=await fetch(url,init);
+    console.log(JSON.stringify({state:'Maharashtra',category:levels[0],path:url.pathname,status:r.status}));
+    if(r.ok&&url.pathname.endsWith('getPlotInfo')){
+      const data=await r.clone().json();
+      console.log(JSON.stringify({state:'Maharashtra',category:levels[0],stage:'plot-shape',exactId:data.plotid===expectedId,
+        plotMatches:String(data.plotno)==='1',gisMatches:data.giscode===(levels[0]==='U'?'UCM':'RVM')+levels.slice(1).join(''),infoLength:typeof data.info==='string'?data.info.length:0,areaPresent:Boolean(data.formatedArea??data.area)}));
+    }
+    return r;
+  });
   try {
-    for(let i=0;i<levels.length;i++){
+    for(let i=0;verifyDirectory&&i<levels.length;i++){
       const {options}=await read({state:'Maharashtra',levels:levels.slice(0,i)});
       if(!options.some(option=>option.code===levels[i])) throw Error('Observed location not in public menu at level '+i);
       console.log(JSON.stringify({state:'Maharashtra',stage:'adapter-directory',level:i,options:options.length}));
     }
     const data=await read({state:'Maharashtra',levels,map:true});
-    const parcel=data.features.find(item=>item.properties.id==='-bO_-4r8Qw-HrvInhLHpcQ'&&item.properties.kide==='1');
+    const parcel=data.features.find(item=>item.properties.id===expectedId&&item.properties.kide==='1');
     if(!parcel)throw Error('Observed plot not in returned geometry');
     const detail=await read({state:'Maharashtra',levels,plot:parcel.properties.kide,parcelId:parcel.properties.id});
-    console.log(JSON.stringify({state:'Maharashtra',stage:'adapter-final',parcels:data.features.length,exactPlot:detail.id===parcel.properties.id&&detail.gis===data.gis,infoPresent:Boolean(detail.info)}));
+    console.log(JSON.stringify({state:'Maharashtra',category:levels[0],stage:'adapter-final',parcels:data.features.length,exactPlot:detail.id===parcel.properties.id&&detail.gis===data.gis,infoPresent:Boolean(detail.info)}));
   }catch(error){console.log(JSON.stringify({state:'Maharashtra',stage:'adapter',error:error.message,cause:error.cause?.code}));}
 }
-await Promise.all([assam(),process.argv.includes('--raw-mh')?maharashtra():verifyMaharashtraAdapter()]);
+await Promise.all([assam(),process.argv.includes('--raw-mh')?maharashtra():(async()=>{await verifyMaharashtraAdapter(['U','05','01','000000000000000502'],'-bO_-4r8Qw-HrvInhLHpcQ',false);await verifyMaharashtraAdapter(['R','07','09','270700090076960000'],'Q164O8WdTCeMlcDaK0XnGQ');})()]);
 await production();

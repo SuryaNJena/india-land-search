@@ -44,7 +44,7 @@ export const stateSources = {
   Maharashtra:{
     records:'https://mahabhumi.gov.in/Mahabhumilink/',recordLabel:'Mahabhumi · Land records',
     map:'https://mahabhunakasha.mahabhumi.gov.in/27/',mapState:'27',levels:['Category','District','Taluka','Village'],
-    modern:true,multiPlot:true,reason:'Live vector and exact Plot Info for the verified urban cadastral directory. Rural map contracts are still being qualified.'
+    modern:true,multiPlot:true,reason:'Live vector cadastral maps and exact parcel details for the urban and rural public directories. Available owner and area fields vary by parcel.'
   }
 };
 
