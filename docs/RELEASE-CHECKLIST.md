@@ -14,7 +14,7 @@
 
 ## Historical hosted ownership proposal
 
-The current release searches imported records on GitHub Pages. See the [Pages migration](GITHUB-PAGES-MIGRATION.md) for the supported scope.
+The current release supports browser-local imported records and live village-scoped Odisha and pilot-state lookups through the OCI relay. Statewide name-only lookup still lacks a verified production dataset. See the [Pages migration](GITHUB-PAGES-MIGRATION.md) for the supported scope.
 
 - [ ] Obtain a verified production source with sanctioned statewide name-only access and confirm coverage across all 30 Odisha districts.
 - [ ] Verify more Odisha portal village and RI mappings and the plot-to-map identifiers.
@@ -23,3 +23,11 @@ The current release searches imported records on GitHub Pages. See the [Pages mi
 - [ ] Verify production refresh or source health automation once data access is available.
 
 The challenge demo uses fictional ownership records. See the [data sources](DATA-SOURCES.md) and [verification evidence](CODEX-EVIDENCE.md).
+
+## v0.1.5 contest demo checks
+
+- [x] Verified Goa, Maharashtra urban/rural and Assam Dag-list contracts on actual official responses.
+- [x] Preserve exact parcel IDs and coverage labels; do not invent Assam cadastral geometry or unavailable owner details.
+- [x] 108 offline tests, extracted ZIP smoke, Chromium regression and OCI build check passed before release review.
+- [x] Update README coverage, BRD/TRD baseline, source contracts, attribution, guides and evidence.
+- [ ] After merge, check GitHub Pages, OCI and Sites against the merged revision; publish tag and verify portable asset.

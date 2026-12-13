@@ -47,7 +47,7 @@ directory. Default checks use fictional or recorded fixtures. [Test plan](TEST-P
 
 | Build | Live lookup path | Storage |
 | --- | --- | --- |
-| GitHub Pages | `build-pages.mjs` sets the HTTPS `LANDREVIEW_API_BASE` origin. The browser calls the OCI relay for selected Odisha lookups. Linked report previews can also read the official Bhulekh page directly. | Imported records, saved lookups, and names live in the browser. Downloads are saved to the user's device. OCI persists official location menus for up to 30 days and uses bounded, short-lived caches for source responses. |
+| GitHub Pages | `build-pages.mjs` sets the HTTPS `LANDREVIEW_API_BASE` origin. The browser calls the OCI relay for selected Odisha and supported multi-state lookups. Linked report previews can also read the official Bhulekh page directly. | Imported records, saved lookups, and names live in the browser. Downloads are saved to the user's device. OCI persists official location menus for up to 30 days and uses bounded, short-lived caches for source responses. |
 | ChatGPT Sites | `build.mjs` bundles the same frontend into a Worker that handles same-origin queries. The optional D1 statewide index is a separate data dependency. | Browser storage applies per origin. The current public release has no populated statewide ownership index. |
 | Portable ZIP | The static build runs the fictional demo and loaded-record review locally. Official links need a network connection. | The ZIP ships with bundled reference assets and dated geometry for selected sheets. |
 
@@ -101,3 +101,7 @@ khata-only matches. A geographic overlay requires verified WGS84 placement.
 Diagram blocks use GitHub’s Mermaid renderer with an accessible title and
 description. The user manual keeps task steps separate from implementation
 details. [GitHub Mermaid guide](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) · [Mermaid accessibility](https://mermaid.js.org/config/accessibility.html) · [Diátaxis](https://diataxis.fr/)
+
+## Adding or maintaining state sources
+
+Use the [state integration checklist](STATE-INTEGRATION-CHECKLIST.md). Declare official records/map links and location levels in `dist/state-sources.mjs`, render them in `dist/state-maps.mjs`, and implement only a verified fixed-host contract in `worker/odisha.mjs` under `POST /api/state-maps`. Preserve original location and GIS codes, reject mismatched parcel IDs, scope anonymous session cookies, and distinguish directory-only, Dag-list, raster and vector capabilities. [Multi-state contracts](MULTI-STATE-PILOT.md) describes the new paths. Default tests are offline. The optional `candidate-viewer-probe.yml` workflow checks public source shapes without logging owner text or session values.

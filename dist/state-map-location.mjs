@@ -32,12 +32,12 @@ export function officialVillagePath(place) {
 export function matchOfficialLocation(options, code, label) {
   const name=geographyKey(label);
   const matches=code?options.filter(item=>item.code===code)
-    :name?options.filter(item=>geographyKey(item.label)===name):[];
+    :name?options.filter(item=>[item.label,...(item.aliases??[])].some(value=>geographyKey(value)===name)):[];
   return matches.length===1?matches[0]:undefined;
 }
 
 export function suggestOfficialLocations(options,label,transliterator=globalThis.Sanscript) {
   const query=villageSpelling(label,transliterator);
-  return options.map(item=>({item,score:villageSpellingScore(query,villageSpelling(item.label,transliterator))}))
+  return options.map(item=>({item,score:Math.min(...[item.label,...(item.aliases??[])].map(value=>villageSpellingScore(query,villageSpelling(value,transliterator))))}))
     .filter(result=>Number.isFinite(result.score)).sort((a,b)=>a.score-b.score).slice(0,5).map(result=>result.item);
 }

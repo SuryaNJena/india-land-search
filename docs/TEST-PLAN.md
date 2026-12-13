@@ -144,3 +144,12 @@ flowchart LR
 The reduced-motion override is an accessibility baseline rather than a new business requirement: it removes the motion without hiding content or controls.
 
 The browser smoke check should still confirm that the tour, dialogs, and map remain usable while the entrance animations run, that both tab indicators land on the selected item after a click, and that enabling "reduce motion" in the operating system leaves every control visible and operable without a page transition.
+
+## Assam pilot characterization
+
+- `tests/state-sources.test.mjs`: fixed-host directory, hierarchical code validation, exact Dag selection, bilingual aliases and no invented geometry.
+- `scripts/smoke-browser.mjs`: choose Assam district/circle/village, select exact Dag, display available fields, reject an absent Dag, and keep the parcel canvas hidden.
+- `tests/sites-asset-compression.test.mjs`: compressed map assets and HEAD metadata remain consistent with the standalone Sites build.
+- Optional `node scripts/verify-candidate-contracts.mjs` checks the live public source and production Goa parity; it logs counts and shapes, not owner details.
+
+- Maharashtra: synthetic anonymous same-origin session setup, nested directory, strict village identity, valid vector geometry, exact parcel ID and rejected cross-origin/incorrect parcel responses.

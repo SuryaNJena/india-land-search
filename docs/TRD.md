@@ -5,7 +5,8 @@
 ## Shipped baseline
 
 - The ChatGPT Site serves browser ES modules under `dist/` through the Worker assembled by `build.mjs`. Name suggestions use Sanscript and curated rules. The browser computes name variants, applies user selections, and stores imported workspaces in IndexedDB.
-- `worker/odisha.mjs` serves same-origin `POST /api/odisha/locations`, `/tenant-search`, and `/maps`. The current routes require a Site identity. Searches use district, tehsil, and village codes and return the match, source coverage, and official RoR links when a usable khata number is available.
+- `worker/odisha.mjs` serves same-origin `POST /api/odisha/locations`, `/tenant-search`, and `/maps`. The public routes accept bounded same-origin requests or configured Pages-origin requests; no app-account identity is required. Searches use district, tehsil, and village codes and return the match, source coverage, and official RoR links when a usable khata number is available.
+- The shared `POST /api/state-maps` route chooses a fixed official source by state and validates the exact hierarchy and parcel identity. Live vector pilots include Chhattisgarh, Bihar, Goa and Maharashtra (urban/rural); UP uses an official raster; Assam returns a bounded Dag list without fabricated geometry. Maharashtra uses ordinary anonymous same-origin session initialization; source authentication, OTP and CAPTCHA are never bypassed. See [verified source contracts](MULTI-STATE-PILOT.md).
 - Map results use BhuNaksha sheet coordinates. The published viewer can use dated, geometry-only snapshots for Bharatapada and Anda sheets 01–03. A map outage outside saved coverage provides the official portal link.
 - Workspace ZIP v1 verifies declared entry sizes and SHA-256 hashes. Existing local PDF assembly copies a selected front document followed by the selected back document. The live tenant flow supplies links.
 

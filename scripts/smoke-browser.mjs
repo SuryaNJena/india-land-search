@@ -399,7 +399,7 @@ try {
   await hostedContext.route('**/*',offlineGuard);
   page=await hostedContext.newPage();
   page.setDefaultTimeout(8000);
-  page.on('pageerror',error=>errors.push(error.message));
+  page.on('pageerror',error=>{errors.push(error.message);console.error(error.stack);});
   const mapPage=new URL('interactive-map-smoke',url);
   await page.route(mapPage.href+'*',route=>route.fulfill({contentType:'text/html',body:
     '<!doctype html><title>Interactive Odisha map fixture</title><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./field-panorama.css">'+
@@ -578,9 +578,17 @@ try {
     const i=request.levels.length;
     return route.fulfill({json:{options:[{code:goaLevels[i],label:['North Goa','Bardez','Aldona','Village sheet'][i]}]}});
   });
+  let pendingOdisha,releaseOdisha;
+  const odishaStarted=new Promise(resolve=>{pendingOdisha=resolve;});
+  const odishaRelease=new Promise(resolve=>{releaseOdisha=resolve;});
+  await page.route('**/api/odisha/map-locations',async route=>{pendingOdisha();await odishaRelease;await route.fulfill({status:502,json:{error:'Retired location response'}});});
   await page.goto(url.href);
   await click('Village maps');
+  await page.locator('#official-state').selectOption('Odisha');
+  await Promise.race([odishaStarted,new Promise((_,reject)=>setTimeout(()=>reject(Error('Odisha location request did not start')),5000))]);
   await page.locator('#official-state').selectOption('Goa');
+  releaseOdisha();
+  await page.unroute('**/api/odisha/map-locations');
   const goa=page.locator('#other-state-sources');
   for(const [i,label] of ['District','Taluka','Village','Sheet'].entries()) {
     await goa.getByLabel(label,{exact:true}).selectOption(goaLevels[i]);
@@ -596,6 +604,47 @@ try {
   await goa.getByText('Fixture Goa Plot Info',{exact:true}).waitFor();
   assert.deepEqual(goaPlotCalls,[{state:'Goa',levels:goaLevels,plot:'259/6',parcelId:'goa-exact'}]);
   if(evidence) await goa.screenshot({path:resolve(evidence,'14-goa-cadastral-pilot.png')});
+  await page.unroute('**/api/state-maps');
+  const assamLevels=['02','020101','020101010810001'];
+  await page.route('**/api/state-maps',route=>{
+    const request=route.request().postDataJSON();
+    assert.equal(request.state,'Assam');
+    if(request.map) return route.fulfill({json:{gis:assamLevels[2],sourceCount:2,plots:[{plot:'1',info:'Patta: 25\nLand class: Agricultural'},{plot:'2',info:'Patta: 29'}]}});
+    assert.equal(request.plot,undefined);
+    const i=request.levels.length;
+    return route.fulfill({json:{options:[{code:assamLevels[i],label:['Dhubri','Dhubri Circle','Rouwa'][i]}]}});
+  });
+  await page.locator('#official-state').selectOption('Assam');
+  const assam=page.locator('#other-state-sources');
+  for(const [i,label] of ['District','Circle','Village'].entries()) await assam.getByLabel(label,{exact:true}).selectOption(assamLevels[i]);
+  await assam.getByText(/2 official Dag records/).waitFor();
+  assert.equal(await assam.locator('canvas[aria-label*="Village parcel map"]').isVisible(),false);
+  await assam.getByLabel('Official Dag').selectOption('1');
+  await assam.getByText('Dag 1',{exact:true}).waitFor();
+  assert.match(await assam.locator('[data-state-plot]').textContent(),/Patta: 25/);
+  await assam.locator('[name="plots"]').fill('999');
+  await assam.getByRole('button',{name:'Find Dag'}).click();
+  await assam.getByText('No exact Dag number found in this village.',{exact:true}).waitFor();
+  await page.unroute('**/api/state-maps');
+  const mhLevels=['U','05','01','000000000000000502'],mhGis='UCM'+mhLevels.slice(1).join('');
+  const mhPlotCalls=[];
+  await page.route('**/api/state-maps',route=>{
+    const request=route.request().postDataJSON();
+    assert.equal(request.state,'Maharashtra');
+    if(request.map)return route.fulfill({json:{gis:mhGis,features:[rectangularParcel('mh-exact','1',0)]}});
+    if(request.plot){mhPlotCalls.push(request);return route.fulfill({json:{gis:mhGis,id:'mh-exact',plot:'1',info:'Fixture Maharashtra Plot Info',record:''}});}
+    const index=request.levels.length;
+    return route.fulfill({json:{options:[{code:mhLevels[index],label:['Urban','Akola','Akola CTSO','Akot'][index]}]}});
+  });
+  await page.locator('#official-state').selectOption('Maharashtra');
+  const mh=page.locator('#other-state-sources');
+  for(const [i,label] of ['Category','District','Taluka','Village'].entries())await mh.getByLabel(label,{exact:true}).selectOption(mhLevels[i]);
+  await mh.getByText('1 parcel · Official BhuNaksha',{exact:true}).waitFor();
+  await mh.locator('[name="plots"]').fill('1');
+  await mh.getByRole('button',{name:'Highlight plots'}).click();
+  await mh.getByText('Fixture Maharashtra Plot Info',{exact:true}).waitFor();
+  assert.deepEqual(mhPlotCalls,[{state:'Maharashtra',levels:mhLevels,plot:'1',parcelId:'mh-exact'}]);
+  await page.unroute('**/api/state-maps');
   const usedLocations=[], tenantCalls=[], indexedCalls=[];
   const villages=Array.from({length:12},(_,i)=>({code:String(79+i),label:i===0?'Fixture village':`Fixture village ${i+1}`}));
   await page.route('**/api/odisha/index-search',route=>{

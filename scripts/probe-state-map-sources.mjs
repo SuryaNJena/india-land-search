@@ -1,13 +1,19 @@
 // Optional public-viewer diagnostic. Run only during source integration.
 import {makeStateMapReader} from '../worker/odisha.mjs';
 const candidates = [
-  ['Maharashtra','https://mahabhunakasha.mahabhumi.gov.in/27/index.jsp'],
+  ['Maharashtra','https://mahabhunakasha.mahabhumi.gov.in/27/'],
   ['Goa','https://bhunaksha.goa.gov.in/bhunaksha/'],
   ['Gujarat','https://bhunaksha.gujarat.gov.in/'],
   ['Kerala','https://emaps.kerala.gov.in/bhunaksha/kl/homenew.html'],
   ['Jharkhand','https://jharbhunaksha.jharkhand.gov.in/'],
   ['Rajasthan','https://bhunaksha.rajasthan.gov.in/Viewmap/'],
-  ['Assam','https://bhunaksha.assam.gov.in/']
+  ['Assam','https://bhunaksha.assam.gov.in/'],
+  ['Uttarakhand','https://bhunaksha.uk.gov.in/05/index.html'],
+  ['Punjab','https://jamabandi.punjab.gov.in/CadastralMap.aspx'],
+  ['Madhya Pradesh','https://mpbhulekh.gov.in/'],
+  ['Himachal Pradesh','https://bhunakshahp.nic.in/'],
+  ['Nagaland','https://www.lrsror.nagaland.gov.in/'],
+  ['Manipur','https://gisvillages.elandmanipur.mn.gov.in/']
 ];
 
 async function publicPage(address) {
