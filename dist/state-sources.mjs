@@ -40,6 +40,11 @@ export const stateSources = {
     records:'https://ilrms.assam.gov.in/dhar/index.php/Welcome/SelectLOC',recordLabel:'Dharitree · Jamabandi',
     map:'https://bhunaksha.assam.gov.in/',mapState:'18',levels:['District','Circle','Village'],listOnly:true,
     reason:'Live village directory and Dag records from Assam BhuNaksha and Dharitree. Parcel geometry and owner details remain on the official portals.'
+  },
+  Maharashtra:{
+    records:'https://mahabhumi.gov.in/Mahabhumilink/',recordLabel:'Mahabhumi · Land records',
+    map:'https://mahabhunakasha.mahabhumi.gov.in/27/',mapState:'27',levels:['Category','District','Taluka','Village'],
+    modern:true,multiPlot:true,reason:'Live vector and exact Plot Info for the verified urban cadastral directory. Rural map contracts are still being qualified.'
   }
 };
 

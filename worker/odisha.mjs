@@ -540,12 +540,32 @@ export function readBhulekhPlotSchedule(html) {
   return header ? [...(consolidated?consolidatedPlots:plots)] : null;
 }
 
+function stateMapGeometry(geometryText,gis,strict=false) {
+  if (!geometryText.trim()) throw new PortalError('BhuNaksha returned no parcels for this map.',404);
+  const data=JSON.parse(geometryText);
+  const validRing=ring=>Array.isArray(ring) && ring.length>=4 &&
+    ring.every(point=>Array.isArray(point) && point.length>=2 && Number.isFinite(point[0]) && Number.isFinite(point[1]));
+  const validPolygon=polygon=>Array.isArray(polygon) && polygon.length>0 && polygon.every(validRing);
+  if (!Array.isArray(data.features) || data.features.length>10000) throw new PortalError('BhuNaksha returned unusable geometry.',502);
+  const features=data.features.flatMap(feature=>{
+    const {properties,geometry}=feature??{};
+    if (!properties?.id || ((strict||properties.giscode) && String(properties.giscode)!==gis)) return [];
+    const valid=geometry?.type==='Polygon' ? validPolygon(geometry.coordinates)
+      : geometry?.type==='MultiPolygon' && Array.isArray(geometry.coordinates) && geometry.coordinates.length>0 && geometry.coordinates.every(validPolygon);
+    return valid?[{properties:{id:String(properties.id),kide:String(properties.kide??'')},geometry:{type:geometry.type,coordinates:geometry.coordinates}}]:[];
+  });
+  if (!features.length) throw new PortalError('BhuNaksha returned no parcels for this map.',404);
+  return {gis,features};
+}
+
 export function makeStateMapReader(fetcher=fetch) {
-  async function read(url,fields,limit=128*1024,json=false) {
+  async function read(url,fields,limit=128*1024,json=false,session) {
     const init={redirect:'manual',signal:AbortSignal.timeout(8500)};
     if (fields) Object.assign(init,{method:'POST',body:json?JSON.stringify(fields):new URLSearchParams(fields),
       ...(json?{headers:{'Content-Type':'application/json'}}:{})});
+    if(session?.size) init.headers={...init.headers,cookie:[...session].map(([key,value])=>key+'='+value).join('; ')};
     const response=await fetcher(url,init);
+    if(session) for(const [key,value] of responseCookies(response.headers)) if(value) session.set(key,value);
     const limited=bhunakshaLimit(response);
     if (limited || !response.ok) {
       await response.body?.cancel();
@@ -556,11 +576,58 @@ export function makeStateMapReader(fetcher=fetch) {
   return async ({state,levels=[],map=false,plot,parcelId}={})=>{
     const source=Object.hasOwn(stateSources,state)?stateSources[state]:null;
     if (!source?.mapState || !Array.isArray(levels) || levels.length>source.levels.length ||
-        !levels.every(code=>typeof code==='string' && (source.listOnly ? /^\d{1,15}$/.test(code) : /^[a-z0-9]{1,10}$/i.test(code))) ||
+        !levels.every(code=>typeof code==='string' && (source.listOnly ? /^\d{1,15}$/.test(code) : source.modern ? /^[a-z0-9]{1,18}$/i.test(code) : /^[a-z0-9]{1,10}$/i.test(code))) ||
         (map || plot!==undefined) && levels.length!==source.levels.length ||
         plot!==undefined && (typeof plot!=='string' || !/^\d{1,12}(?:\/\d{1,12}){0,5}$/.test(plot)) ||
         parcelId!==undefined && (!source.multiPlot || plot===undefined || typeof parcelId!=='string' || !/^[A-Za-z0-9_-]{1,80}$/.test(parcelId))) {
       throw new PortalError('Choose a supported state and complete the official location fields.',400);
+    }
+    if (source.modern) {
+      const patterns=[/^U$/,/^\d{2}$/,/^\d{2}$/,/^\d{18}$/];
+      if(levels.some((code,index)=>!patterns[index].test(code))) throw new PortalError('Choose a verified Maharashtra urban cadastral location.',400);
+      const cookies=new Map();
+      let target=new URL(source.map),initialized=false;
+      for(let attempt=0;attempt<3;attempt++) {
+        const response=await fetcher(target,{redirect:'manual',signal:AbortSignal.timeout(8500),headers:
+          cookies.size?{cookie:[...cookies].map(([key,value])=>key+'='+value).join('; ')}:{}});
+        const limited=bhunakshaLimit(response);
+        if(limited){await response.body?.cancel();throw limited;}
+        for(const [key,value] of responseCookies(response.headers)) if(value) cookies.set(key,value);
+        if(response.ok) {
+          const html=await mapResponseText(response,512*1024);
+          if(!html||/<input[^>]*(?:captcha|password|otp)/i.test(html)) throw new PortalError('Complete official verification on Maharashtra BhuNaksha.',403);
+          initialized=true;break;
+        }
+        const location=response.headers.get('location'),next=location?new URL(location,target):null;
+        await response.body?.cancel();
+        if(!next||next.origin!==target.origin||next.search||!['/27/','/27/index.html'].includes(next.pathname))
+          throw new PortalError('Open the official Maharashtra BhuNaksha viewer to continue.',403);
+        target=next;
+      }
+      if(!initialized) throw new PortalError('Maharashtra BhuNaksha could not initialize its public session.',502);
+      const base=new URL('/',source.map),stateCode=source.mapState;
+      const mh=(path,fields,limit=128*1024)=>read(new URL(path,base),{state:stateCode,...fields},limit,false,cookies);
+      if(!map&&plot===undefined){
+        if(levels.length===source.levels.length) throw new PortalError('The village selection is complete.',400);
+        const index=levels.length,rows=JSON.parse(await mh('rest/VillageMapService/ListsAfterLevelGeoref',
+          {level:String(index),codes:levels.length?levels.join(',')+',':'',hasmap:'true'},1024*1024));
+        if(!Array.isArray(rows?.[0])) throw new PortalError('Maharashtra BhuNaksha returned no location menu.',502);
+        return {options:rows[0].flatMap(row=>typeof row?.code==='string'&&patterns[index].test(row.code)&&typeof row.value==='string'?
+          [{code:row.code,label:row.value.trim().slice(0,150)}]:[])};
+      }
+      const gis='UCM'+levels.slice(1).join('');
+      if(plot!==undefined){
+        const data=JSON.parse(await mh('rest/MapInfo/getPlotInfo',{giscode:gis,plotno:plot,srs:'4326'}));
+        const id=data?.plotid,info=plotText(data?.info);
+        if(data?.giscode!==gis||normalizeMapNumber(data?.plotno)!==normalizeMapNumber(plot)||
+          typeof id!=='string'||! /^[a-z0-9_-]{1,80}$/i.test(id)||!info) throw new PortalError('Maharashtra BhuNaksha did not return exact Plot Info.',404);
+        if(parcelId!==undefined&&id!==parcelId) throw new PortalError('The official plot number resolves to a different parcel. Open the official map for this selection.',409);
+        return {gis,id,plot:String(data.plotno),info,record:source.records};
+      }
+      const extent=JSON.parse(await mh('rest/MapInfo/getVVVVExtentGeoref',{giscode:gis,srs:'4326'}));
+      if(extent?.gisCode!==gis||![extent.xmin,extent.ymin,extent.xmax,extent.ymax].every(Number.isFinite)||
+        !(extent.xmax>extent.xmin&&extent.ymax>extent.ymin)) throw new PortalError('Maharashtra BhuNaksha returned no usable map extent.',404);
+      return stateMapGeometry(await mh('rest/MapInfo/getVillageGeoJSon',{giscode:gis,noCompress:'true'},maxMapBytes),gis,true);
     }
     if (source.listOnly) {
       const sizes=[2,6,15];
@@ -684,21 +751,7 @@ export function makeStateMapReader(fetcher=fetch) {
     }
     const geometryText=await read(new URL('rest/MapInfo/getVillageGeoJSon',base),
       {state:stateCode,giscode:gis,noCompress:'true'},maxMapBytes);
-    if (!geometryText.trim()) throw new PortalError('BhuNaksha returned no parcels for this map.',404);
-    const data=JSON.parse(geometryText);
-    const validRing=ring=>Array.isArray(ring) && ring.length>=4 &&
-      ring.every(point=>Array.isArray(point) && point.length>=2 && Number.isFinite(point[0]) && Number.isFinite(point[1]));
-    const validPolygon=polygon=>Array.isArray(polygon) && polygon.length>0 && polygon.every(validRing);
-    if (!Array.isArray(data.features) || data.features.length>10000) throw new PortalError('BhuNaksha returned unusable geometry.',502);
-    const features=data.features.flatMap(feature=>{
-      const {properties,geometry}=feature??{};
-      if (!properties?.id || (properties.giscode && String(properties.giscode)!==gis)) return [];
-      const valid=geometry?.type==='Polygon' ? validPolygon(geometry.coordinates)
-        : geometry?.type==='MultiPolygon' && Array.isArray(geometry.coordinates) && geometry.coordinates.length>0 && geometry.coordinates.every(validPolygon);
-      return valid?[{properties:{id:String(properties.id),kide:String(properties.kide??'')},geometry:{type:geometry.type,coordinates:geometry.coordinates}}]:[];
-    });
-    if (!features.length) throw new PortalError('BhuNaksha returned no parcels for this map.',404);
-    return {gis,features};
+    return stateMapGeometry(geometryText,gis);
   };
 }
 
