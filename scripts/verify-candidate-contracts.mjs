@@ -15,9 +15,34 @@ async function assam() {
   } catch(error){console.log(JSON.stringify({state:'Assam',stage:'adapter',error:error.message,cause:error.cause?.code}));}
 }
 const mhBase='https://mahabhunakasha.mahabhumi.gov.in';
+const mhCookies=new Map();
+function remember(response) {
+  for(const cookie of response.headers.getSetCookie()) {
+    const pair=cookie.split(';',1)[0],at=pair.indexOf('=');
+    if(at>0) mhCookies.set(pair.slice(0,at),pair.slice(at+1));
+  }
+}
+const mhHeaders=()=>mhCookies.size?{Cookie:[...mhCookies].map(([k,v])=>k+'='+v).join('; ')}:{};
+async function mhWelcome(){
+  let target=new URL('/27/',mhBase);
+  for(let i=0;i<3;i++){
+    const response=await fetch(target,{redirect:'manual',headers:mhHeaders(),signal:AbortSignal.timeout(12000)});
+    remember(response);
+    const location=response.headers.get('location');
+    const next=location?new URL(location,target):null;
+    console.log(JSON.stringify({state:'Maharashtra',stage:'public-session',status:response.status,path:target.pathname,
+      redirectPath:next?.origin===mhBase?next.pathname:null,cookieCount:mhCookies.size}));
+    if(response.ok){const html=await response.text();if(/<input[^>]*(?:captcha|password|otp)/i.test(html))throw Error('Official verification required');return;}
+    await response.body?.cancel();
+    if(!next||next.origin!==mhBase||/(?:login|auth|captcha|otp)/i.test(next.pathname))throw Error('Official session redirected outside the public viewer');
+    target=next;
+  }
+  throw Error('Public viewer session did not initialize');
+}
 async function mh(path,fields,limit=8*1024*1024){
   await pause();
-  const r=await fetch(new URL(path,mhBase),{method:'POST',body:new URLSearchParams(fields),redirect:'manual',signal:AbortSignal.timeout(12000)});
+  const r=await fetch(new URL(path,mhBase),{method:'POST',body:new URLSearchParams(fields),headers:mhHeaders(),redirect:'manual',signal:AbortSignal.timeout(12000)});
+  remember(r);
   console.log(JSON.stringify({state:'Maharashtra',path,status:r.status,type:r.headers.get('content-type')}));
   if(!r.ok){await r.body?.cancel();return null;}
   const reader=r.body.getReader();let size=0;const chunks=[];
@@ -26,6 +51,7 @@ async function mh(path,fields,limit=8*1024*1024){
 }
 async function maharashtra(){
   try{
+    await mhWelcome();
     const state='27',giscode='UCM0501000000000000000502',srs='4326';
     const menus=await mh('/rest/VillageMapService/ListsAfterLevelGeoref',{state,level:'1',codes:'U,',hasmap:'true'},1024*1024);
     console.log(JSON.stringify({state:'Maharashtra',stage:'directory',groups:Array.isArray(menus)?menus.map(x=>Array.isArray(x)?x.length:null):null}));

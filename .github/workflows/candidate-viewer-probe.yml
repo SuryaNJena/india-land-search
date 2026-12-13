@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   browser:
-    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'codex/assam-and-cadastral-candidates'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
@@ -44,5 +44,6 @@ jobs:
       - name: Check observed new-state contracts and deployed Goa API
         run: node scripts/verify-candidate-contracts.mjs
       - name: Check remaining public viewers
+        if: github.event_name == 'workflow_dispatch'
         run: node scripts/probe-state-map-sources.mjs Maharashtra Uttarakhand Punjab "Madhya Pradesh" "Himachal Pradesh" Nagaland Manipur Kerala Rajasthan Gujarat Jharkhand
 
