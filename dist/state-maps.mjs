@@ -46,6 +46,7 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState}) {
       : portal?tag(portal.record,'Open '+portal.label)+(portal.map&&portal.map!==portal.record?tag(portal.map,portal.mapLabel?'Open '+portal.mapLabel:'Open official parcel map'):''):'';
     panel.innerHTML=`<h2>${escape(state)} ${mode==='ror'?'records of rights':mode==='plots'?'plot records':'village maps'}</h2>
       <p class="actions">${links}</p>
+      ${source?.modern?'<p>'+escape(source.reason)+'</p>':''}
       <label class="label active-village" data-active-village hidden>Active village<select></select></label>
       ${geography?.catalog?'<details class="live-location" data-state-villages></details>':''}`+(live?`
       <details class="live-location" data-state-location><summary>Official location</summary>

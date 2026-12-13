@@ -20,7 +20,7 @@ Official land records and cadastral maps displayed here come from the relevant g
 - **Explore maps and dues.** **Village Maps** combines an OpenStreetMap atlas with native cadastral sheets. Pick or switch villages without entering portal codes. In Odisha, start a name scan when you want to highlight matches on the active sheet. **Land revenue** opens the official Odisha e-Pauti payment or receipt service and shows the holding details to enter.
 - **Try it with sample records.** On a hosted site, choose **Take a tour**. For the offline demo, extract the release ZIP, run `node serve.mjs` with Node.js 24, and open the URL printed in the terminal.
 
-Live coverage varies by state. Odisha has village-scoped name lookup, plot records and maps. Chhattisgarh, Bihar, Goa and Uttar Pradesh have pilot parcel lookup and map tools. Assam has a live official village directory and Dag records with patta, area and land class; cadastral polygons and owner details are not integrated. Statewide live name-only search needs an authorised production dataset. See the coverage table below. [User manual](docs/USER-MANUAL.md) · [Data coverage and attribution](docs/DATA-SOURCES.md)
+Live coverage varies by state. Odisha has village-scoped name lookup, plot records and maps. Chhattisgarh, Bihar, Goa, Uttar Pradesh and Maharashtra have pilot parcel lookup and map tools (Maharashtra initially covers the verified urban directory). Assam has a live official village directory and Dag records with patta, area and land class; cadastral polygons and owner details are not integrated. Statewide live name-only search needs an authorised production dataset. See the coverage table below. [User manual](docs/USER-MANUAL.md) · [Data coverage and attribution](docs/DATA-SOURCES.md)
 
 ## Motion and reduced motion
 
@@ -79,6 +79,7 @@ name review are available across states. [Source data and attribution](docs/DATA
 | Bihar | Yes | Yes | Yes | Live vector | Live | Official records portal |
 | Uttar Pradesh | Yes | Yes | Yes | Live raster | Live | Official records portal |
 | Goa | Yes | — | — | Live vector (pilot) | Live | Official records portal |
+| Maharashtra | Yes | — | — | Live vector (urban pilot) | Live | Official records portal |
 | Assam | Yes | — | — | Portal (geometry unverified) | Live Dag list (partial) | Patta/area/class; official RoR portal |
 | Jharkhand | Yes | Yes | Yes | Portal | — | Official records portal |
 | Rajasthan | Yes | Yes | Yes | Portal | — | Official records portal |
@@ -97,7 +98,6 @@ name review are available across states. [Source data and attribution](docs/DATA
 | Ladakh | Yes | — | — | — | — | Official records portal |
 | Lakshadweep | Yes | — | — | — | — | Revenue Department |
 | Madhya Pradesh | Yes | — | — | — | — | Official records portal |
-| Maharashtra | Yes | — | — | Portal | — | Official records portal |
 | Manipur | Yes | — | — | Village GIS portal | — | Official records portal |
 | Meghalaya | Yes | — | — | — | — | Land Records and Survey contacts |
 | Mizoram | Yes | — | — | — | — | Official land services |

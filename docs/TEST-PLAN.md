@@ -151,3 +151,5 @@ The browser smoke check should still confirm that the tour, dialogs, and map rem
 - `scripts/smoke-browser.mjs`: choose Assam district/circle/village, select exact Dag, display available fields, reject an absent Dag, and keep the parcel canvas hidden.
 - `tests/sites-asset-compression.test.mjs`: compressed map assets and HEAD metadata remain consistent with the standalone Sites build.
 - Optional `node scripts/verify-candidate-contracts.mjs` checks the live public source and production Goa parity; it logs counts and shapes, not owner details.
+
+- Maharashtra: synthetic anonymous same-origin session setup, nested directory, strict village identity, valid vector geometry, exact parcel ID and rejected cross-origin/incorrect parcel responses.
