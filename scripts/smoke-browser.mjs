@@ -618,6 +618,25 @@ try {
   await assam.getByRole('button',{name:'Find Dag'}).click();
   await assam.getByText('No exact Dag number found in this village.',{exact:true}).waitFor();
   await page.unroute('**/api/state-maps');
+  const mhLevels=['U','05','01','000000000000000502'],mhGis='UCM'+mhLevels.slice(1).join('');
+  const mhPlotCalls=[];
+  await page.route('**/api/state-maps',route=>{
+    const request=route.request().postDataJSON();
+    assert.equal(request.state,'Maharashtra');
+    if(request.map)return route.fulfill({json:{gis:mhGis,features:[rectangularParcel('mh-exact','1',0)]}});
+    if(request.plot){mhPlotCalls.push(request);return route.fulfill({json:{gis:mhGis,id:'mh-exact',plot:'1',info:'Fixture Maharashtra Plot Info',record:''}});}
+    const index=request.levels.length;
+    return route.fulfill({json:{options:[{code:mhLevels[index],label:['Urban','Akola','Akola CTSO','Akot'][index]}]}});
+  });
+  await page.locator('#official-state').selectOption('Maharashtra');
+  const mh=page.locator('#other-state-sources');
+  for(const [i,label] of ['Category','District','Taluka','Village'].entries())await mh.getByLabel(label,{exact:true}).selectOption(mhLevels[i]);
+  await mh.getByText('1 parcel · Official BhuNaksha',{exact:true}).waitFor();
+  await mh.locator('[name="plots"]').fill('1');
+  await mh.getByRole('button',{name:'Highlight plots'}).click();
+  await mh.getByText('Fixture Maharashtra Plot Info',{exact:true}).waitFor();
+  assert.deepEqual(mhPlotCalls,[{state:'Maharashtra',levels:mhLevels,plot:'1',parcelId:'mh-exact'}]);
+  await page.unroute('**/api/state-maps');
   const usedLocations=[], tenantCalls=[], indexedCalls=[];
   const villages=Array.from({length:12},(_,i)=>({code:String(79+i),label:i===0?'Fixture village':`Fixture village ${i+1}`}));
   await page.route('**/api/odisha/index-search',route=>{
