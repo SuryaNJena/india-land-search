@@ -712,7 +712,15 @@ export function makeLandReviewWorker({assets,readStateMap=makeStateMapReader(),m
     if (!stateMap && !directory && !map && !mapDirectory && !indexed && !report && url.pathname !== '/api/odisha/tenant-search') {
       const asset = Object.hasOwn(assets,url.pathname) ? assets[url.pathname] : null;
       if (!asset || !['GET','HEAD'].includes(request.method)) return new Response('Not found',{status:404});
-      return new Response(request.method==='HEAD'?null:asset.base64?Uint8Array.from(atob(asset.base64),c=>c.charCodeAt(0)):asset.text,{headers:{'Content-Type':asset.type,'X-Content-Type-Options':'nosniff'}});
+      const headers = {'Content-Type':asset.type,'X-Content-Type-Options':'nosniff'};
+      if (request.method==='HEAD') return new Response(null,{headers});
+      if (asset.gzip) {
+        const compressed = Uint8Array.from(atob(asset.gzip),c=>c.charCodeAt(0));
+        const body = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
+        return new Response(body,{headers});
+      }
+      const body = asset.base64 ? Uint8Array.from(atob(asset.base64),c=>c.charCodeAt(0)) : asset.text;
+      return new Response(body,{headers});
     }
     if (request.method!=='POST') return json(405,{error:'Use POST for the tenant search.'},{Allow:'POST'});
     if (origin!==url.origin && !pages) return json(403,{error:'Run the search from the India Land Search site.'});
