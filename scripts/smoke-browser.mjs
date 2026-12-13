@@ -561,6 +561,41 @@ try {
   await page.route(new URL('runtime.mjs',url).href,route=>route.fulfill({
     contentType:'text/javascript',body:"export const runtime={hosted:true,indexBase:'',pages:false};"
   }));
+  const goaLevels=['01','30010002','40113000','000VILLAGE'];
+  const goaGis=goaLevels.join('');
+  const goaPlotCalls=[];
+  await page.route('**/api/state-maps',route=>{
+    const request=route.request().postDataJSON();
+    assert.equal(request.state,'Goa');
+    if(request.map) return route.fulfill({json:{gis:goaGis,features:[
+      rectangularParcel('goa-first','337/1',0),rectangularParcel('goa-second','337/1',105),
+      rectangularParcel('goa-exact','259/6',210)
+    ]}});
+    if(request.plot) {
+      goaPlotCalls.push(request);
+      return route.fulfill({json:{gis:goaGis,id:request.parcelId,plot:request.plot,info:'Fixture Goa Plot Info',record:''}});
+    }
+    const i=request.levels.length;
+    return route.fulfill({json:{options:[{code:goaLevels[i],label:['North Goa','Bardez','Aldona','Village sheet'][i]}]}});
+  });
+  await page.goto(url.href);
+  await click('Village maps');
+  await page.locator('#official-state').selectOption('Goa');
+  const goa=page.locator('#other-state-sources');
+  for(const [i,label] of ['District','Taluka','Village','Sheet'].entries()) {
+    await goa.getByLabel(label,{exact:true}).selectOption(goaLevels[i]);
+  }
+  await goa.getByText('3 parcels · Official BhuNaksha',{exact:true}).waitFor();
+  const goaPlotInput=goa.locator('[name="plots"]');
+  await goaPlotInput.fill('337/1');
+  await goa.getByRole('button',{name:'Highlight plots'}).click();
+  await goa.getByText('2 parcels highlighted.',{exact:true}).waitFor();
+  assert.deepEqual(goaPlotCalls,[]);
+  await goaPlotInput.fill('259/6');
+  await goa.getByRole('button',{name:'Highlight plots'}).click();
+  await goa.getByText('Fixture Goa Plot Info',{exact:true}).waitFor();
+  assert.deepEqual(goaPlotCalls,[{state:'Goa',levels:goaLevels,plot:'259/6',parcelId:'goa-exact'}]);
+  if(evidence) await goa.screenshot({path:resolve(evidence,'14-goa-cadastral-pilot.png')});
   const usedLocations=[], tenantCalls=[], indexedCalls=[];
   const villages=Array.from({length:12},(_,i)=>({code:String(79+i),label:i===0?'Fixture village':`Fixture village ${i+1}`}));
   await page.route('**/api/odisha/index-search',route=>{

@@ -111,3 +111,13 @@ The links offer access to the respective government services. Live API
 access, exact parcel joins, and transactional functionality for these
 additional sources have yet to be verified. Direct downloads and API
 probes timed out during this update. Source terms govern reuse.
+
+
+## Goa cadastral pilot
+
+The state's official [BhuNaksha viewer](https://bhunaksha.goa.gov.in/bhunaksha/)
+supplies location menus, vector parcel geometry and Plot Info on demand.
+The [Directorate of Settlement and Land Records](https://dslr.goa.gov.in/)
+provides the official records service. Live geometry and exact parcel
+lookups passed for two districts on 13 December 2026.
+[Verification and known limits](MULTI-STATE-PILOT.md#goa-live-vector-pilot).

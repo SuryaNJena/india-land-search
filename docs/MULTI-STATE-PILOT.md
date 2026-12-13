@@ -148,3 +148,54 @@ spellings. Boundary-to-directory suggestions use that same ranking. A
 verified official code or literal unique name can prefill a selection.
 Approximate choices require confirmation. The Odisha map viewer requires
 intentional name scanning and restricts it to the open sheet.
+
+## Candidate cadastral sources, 13 December 2026
+
+The Andhra Pradesh viewer moved to the official [BhuNaksha LPM landing
+page](https://bhunaksha.ap.gov.in/bhunakshalpm/28/index.jsp). Its previous
+PLP URL returned HTTP 404. The current landing page returned HTTP 200 and
+links to the citizen login form, which requests mobile OTP and CAPTCHA
+verification. The app opens that official flow for the user. The public
+relay rejects Andhra Pradesh requests before contacting a portal.
+
+Public-viewer probes use fixed HTTPS URLs, a bounded request time and size,
+and no account credentials. Run `node scripts/probe-state-map-sources.mjs`
+when investigating a candidate. A reachable landing page or recognizable
+client script is only initial evidence. Enable an API adapter after observing
+and verifying its location menus, actual village geometry, and exact plot
+lookups in representative villages.
+
+### Goa live vector pilot
+
+The public [Goa BhuNaksha viewer](https://bhunaksha.goa.gov.in/bhunaksha/)
+declares state code 30 and four location levels. `ScalarDatahandler` OP 2
+provides the cascading directory, and `getVVVVExtentGeoref` and
+`getVillageGeoJSon` provide native sheet geometry. The OP 5 plot response
+contains a `plots` array. The adapter preserves the trailing selection
+comma and accepts only a unique exact matching plot and village GIS code,
+with an explicit parcel ID when the map selection identifies it.
+
+The [live verification run](https://github.com/SuryaNJena/india-land-search/actions/runs/49090557691/job/151005849108)
+verified Aldona (Bardez, North Goa, 5,579 parcels) and Arossim (Mormugao,
+South Goa, 4,069 parcels), including exact parcel ID, village GIS code and
+nonempty Plot Info. A Margao sheet returned empty geometry; the app reports
+that no parcels were returned. The cadastral directory lists Kushavati
+district as well, which may differ from the dated reference district layer.
+Goa's government records portal is linked separately. The pilot has no
+holder-name index, verified village-reference crosswalk, or exact RoR URL.
+
+### Candidate access findings
+
+The [initial public viewer probe](https://github.com/SuryaNJena/india-land-search/actions/runs/49079830867/job/150972085653)
+confirmed Goa's HTTP 200 response and the legacy NIC menu. Maharashtra
+redirected, Gujarat timed out, Kerala presented an expired TLS certificate,
+and Rajasthan and Jharkhand timed out from the runner. The
+[Assam public-client inspection](https://github.com/SuryaNJena/india-land-search/actions/runs/49090741648/job/151006426048)
+returned HTTP 200 and its JavaScript entry point, with no recognized
+public cadastral endpoint paths from the bounded source inspection. These
+states retain their official links. Additional public API qualification
+requires an observed location and parcel contract.
+
+The candidate probe workflow is manually dispatched. Its default checks
+only public viewer pages and bounded script metadata; the optional
+`Goa --goa-live` command runs the two-village contract check when needed.

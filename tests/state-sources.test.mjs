@@ -2,13 +2,24 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeStateMapReader} from '../worker/odisha.mjs';
 import {stateSources} from '../dist/state-sources.mjs';
+import {portals} from '../dist/portals.mjs';
 
-test('all five states provide HTTPS links to the official lookup and map',()=>{
-  assert.deepEqual(Object.keys(stateSources),['Chhattisgarh','Bihar','Jharkhand','Rajasthan','Uttar Pradesh']);
+test('configured states provide HTTPS links to the official lookup and map',()=>{
+  assert.deepEqual(Object.keys(stateSources),['Chhattisgarh','Bihar','Jharkhand','Rajasthan','Uttar Pradesh','Andhra Pradesh','Goa']);
   for (const source of Object.values(stateSources)) {
     assert.match(source.records,/^https:\/\//);
     assert.match(source.map,/^https:\/\//);
   }
+});
+
+test('Andhra Pradesh opens the current citizen viewer and requires official verification',async()=>{
+  const source=stateSources['Andhra Pradesh'];
+  assert.equal(source.map,'https://bhunaksha.ap.gov.in/bhunakshalpm/28/index.jsp');
+  assert.equal(portals.find(p=>p.name==='Andhra Pradesh').map,source.map);
+  assert.match(source.reason,/OTP.*CAPTCHA/i);
+  assert.equal(source.mapState,undefined);
+  const read=makeStateMapReader(()=>{throw Error('An authenticated portal must not be queried by the public relay');});
+  await assert.rejects(()=>read({state:'Andhra Pradesh',levels:[]}),{status:400});
 });
 
 test('live map directory keeps leading zeroes and scopes requests to a fixed host',async()=>{
@@ -99,4 +110,34 @@ test('state map transport uses Worker-compatible redirect handling without follo
   });
   await assert.rejects(()=>read({state:'Chhattisgarh',levels:['43']}),{status:502});
   assert.equal(calls,1);
+});
+
+test('Goa uses trailing location selections and verifies the exact nested parcel',async()=>{
+  const gis='013001000240113000000VILLAGE';
+  const levels=['01','30010002','40113000','000VILLAGE'];
+  const requests=[];
+  const record=(id,overrides={})=>({has_data:'Y',plotNo:'337/1',ID:id,gisCode:gis,info:'Parcel area<br>Verified',...overrides});
+  const read=makeStateMapReader(async(url,init)=>{
+    requests.push([url,init]);
+    if(init.method==='POST')return new Response('<select id="level_2"><option value="30010002">30010002 BARDEZ</option></select>');
+    return Response.json({has_data:'Y',count:4,plots:[
+      record('parcel-a'),record('parcel-b'),record('wrong-village',{gisCode:'another'}),
+      record('wrong-number',{plotNo:'337/2'})
+    ]});
+  });
+  assert.deepEqual(await read({state:'Goa',levels:['01']}),{options:[{code:'30010002',label:'BARDEZ'}]});
+  assert.equal(requests[0][0].href,'https://bhunaksha.goa.gov.in/bhunaksha/ScalarDatahandler');
+  assert.equal(requests[0][1].body.get('selections'),'01,');
+  const search={state:'Goa',levels,plot:'337/1'};
+  await assert.rejects(()=>read(search),{status:409});
+  assert.deepEqual(await read({...search,parcelId:'parcel-b'}),{
+    gis,id:'parcel-b',plot:'337/1',info:'Parcel area\nVerified',record:''
+  });
+  assert.equal(requests.at(-1)[0].searchParams.get('levels'),levels.join(',')+',');
+  for(const parcelId of ['wrong-village','wrong-number','missing']) {
+    await assert.rejects(()=>read({...search,parcelId}),{status:404});
+  }
+  const before=requests.length;
+  await assert.rejects(()=>read({...search,parcelId:'../bad'}),{status:400});
+  assert.equal(requests.length,before);
 });

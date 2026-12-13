@@ -553,12 +553,13 @@ export function makeStateMapReader(fetcher=fetch) {
     }
     return mapResponseText(response,limit);
   }
-  return async ({state,levels=[],map=false,plot}={})=>{
+  return async ({state,levels=[],map=false,plot,parcelId}={})=>{
     const source=Object.hasOwn(stateSources,state)?stateSources[state]:null;
     if (!source?.mapState || !Array.isArray(levels) || levels.length>source.levels.length ||
         !levels.every(code=>typeof code==='string' && /^[a-z0-9]{1,10}$/i.test(code)) ||
         (map || plot!==undefined) && levels.length!==source.levels.length ||
-        plot!==undefined && (typeof plot!=='string' || !/^\d{1,12}(?:\/\d{1,12}){0,5}$/.test(plot))) {
+        plot!==undefined && (typeof plot!=='string' || !/^\d{1,12}(?:\/\d{1,12}){0,5}$/.test(plot)) ||
+        parcelId!==undefined && (!source.multiPlot || plot===undefined || typeof parcelId!=='string' || !/^[A-Za-z0-9_-]{1,80}$/.test(parcelId))) {
       throw new PortalError('Choose a supported state and complete the official location fields.',400);
     }
     if (source.plotOnly) {
@@ -599,7 +600,20 @@ export function makeStateMapReader(fetcher=fetch) {
     const scalar=new URL('ScalarDatahandler',base);
     if (plot!==undefined) {
       scalar.search=new URLSearchParams({OP:'5',state:stateCode,levels:selections,plotno:plot}).toString();
-      const data=JSON.parse(await read(scalar));
+      let data=JSON.parse(await read(scalar));
+      if (source.multiPlot) {
+        const gis=levels.join('');
+        const matches=data?.has_data==='Y' && Array.isArray(data.plots) ? data.plots.filter(item=>
+          item?.has_data==='Y' && String(item.gisCode)===gis &&
+          normalizeMapNumber(item.plotNo)===normalizeMapNumber(plot) &&
+          typeof item.ID==='string' && /^[A-Za-z0-9_-]{1,80}$/.test(item.ID) &&
+          (parcelId===undefined || item.ID===parcelId)) : [];
+        if (matches.length>1) {
+          throw new PortalError('Several parcels share this plot number. Select an individual parcel on the map.',409);
+        }
+        if (!matches.length) throw new PortalError('BhuNaksha did not return Plot Info for this number.',404);
+        data=matches[0];
+      }
       const info=plotText(data.info);
       if (data.has_data!=='Y' || normalizeMapNumber(data.plotNo)!==normalizeMapNumber(plot) || !info) {
         throw new PortalError('BhuNaksha did not return Plot Info for this number.',404);
@@ -629,8 +643,10 @@ export function makeStateMapReader(fetcher=fetch) {
     if (typeof gis!=='string' || !/^[a-z0-9._-]{1,55}$/i.test(gis)) {
       throw new PortalError('BhuNaksha did not identify a map for this selection.',404);
     }
-    const data=JSON.parse(await read(new URL('rest/MapInfo/getVillageGeoJSon',base),
-      {state:stateCode,giscode:gis,noCompress:'true'},maxMapBytes));
+    const geometryText=await read(new URL('rest/MapInfo/getVillageGeoJSon',base),
+      {state:stateCode,giscode:gis,noCompress:'true'},maxMapBytes);
+    if (!geometryText.trim()) throw new PortalError('BhuNaksha returned no parcels for this map.',404);
+    const data=JSON.parse(geometryText);
     const validRing=ring=>Array.isArray(ring) && ring.length>=4 &&
       ring.every(point=>Array.isArray(point) && point.length>=2 && Number.isFinite(point[0]) && Number.isFinite(point[1]));
     const validPolygon=polygon=>Array.isArray(polygon) && polygon.length>0 && polygon.every(validRing);

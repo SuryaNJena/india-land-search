@@ -80,11 +80,13 @@ Tab selection glides between items in the sidebar and on Home. Navigating betwee
 
 ## Other state sources
 
-In **Village maps**, select a state under **Other state sources**. Chhattisgarh
-and Bihar let you open a village map and highlight plot numbers from an official
+In **Village maps**, select a state under **Other state sources**. Chhattisgarh,
+Bihar, and Goa let you open a village map and highlight plot numbers from an official
 record. Uttar Pradesh shows the official village map and highlights one plot by
 number. Open the government records links for the holder search. Jharkhand and
-Rajasthan provide official map and records links.
+Rajasthan provide official map and records links. In Goa, choose the official
+district, taluka, village and sheet. If several parcels share a plot number,
+click the intended parcel to open its exact details.
 
 ## State and village lookup
 
