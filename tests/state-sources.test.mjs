@@ -5,7 +5,7 @@ import {stateSources} from '../dist/state-sources.mjs';
 import {portals} from '../dist/portals.mjs';
 
 test('configured states provide HTTPS links to the official lookup and map',()=>{
-  assert.deepEqual(Object.keys(stateSources),['Chhattisgarh','Bihar','Jharkhand','Rajasthan','Uttar Pradesh','Andhra Pradesh','Goa','Assam']);
+  assert.deepEqual(Object.keys(stateSources),['Chhattisgarh','Bihar','Jharkhand','Rajasthan','Uttar Pradesh','Andhra Pradesh','Goa','Assam','Maharashtra']);
   for (const source of Object.values(stateSources)) {
     assert.match(source.records,/^https:\/\//);
     assert.match(source.map,/^https:\/\//);
@@ -163,4 +163,28 @@ test('Assam resolves exact hierarchical locations and lists Dags without claimin
   const before=requests.length;
   await assert.rejects(()=>read({state:'Assam',levels:['02','030101','030101010810001'],map:true}),{status:400});
   assert.equal(requests.length,before);
+});
+
+// Maharashtra's public NIC viewer issues an ordinary anonymous session before its REST calls.
+test('Maharashtra uses a bounded same-origin public session, nested hierarchy and exact parcel identity',async()=>{
+  const levels=['U','05','01','000000000000000502'],gis='UCM'+levels.slice(1).join(''),requests=[];
+  const read=makeStateMapReader(async(url,init)=>{
+    assert.equal(url.origin,'https://mahabhunakasha.mahabhumi.gov.in');
+    requests.push([url.pathname,init]);
+    const cookie=new Headers(init.headers).get('cookie');
+    if(url.pathname==='/27/') return cookie?new Response('<html>Public viewer</html>'):
+      new Response('',{status:302,headers:{Location:'/27/','Set-Cookie':'PUBLICSESSION=fixture; Secure; HttpOnly'}});
+    assert.equal(cookie,'PUBLICSESSION=fixture');
+    const fields=Object.fromEntries(init.body);
+    if(url.pathname.endsWith('ListsAfterLevelGeoref')) {assert.equal(fields.codes,'U,');return Response.json([[{code:'05',value:'Akola'}],[]]);}
+    if(url.pathname.endsWith('getVVVVExtentGeoref')) {assert.equal(fields.giscode,gis);return Response.json({gisCode:gis,xmin:1,xmax:2,ymin:1,ymax:2});}
+    if(url.pathname.endsWith('getVillageGeoJSon')) return Response.json({features:[{properties:{id:'exact-id',kide:'1',giscode:gis},geometry:{type:'Polygon',coordinates:[[[0,0],[1,0],[1,1],[0,0]]]}}]});
+    assert.equal(fields.plotno,'1');return Response.json({giscode:gis,plotno:'1',plotid:'exact-id',info:'Fixture plot information'});
+  });
+  assert.deepEqual(await read({state:'Maharashtra',levels:['U']}),{options:[{code:'05',label:'Akola'}]});
+  const map=await read({state:'Maharashtra',levels,map:true});assert.equal(map.gis,gis);assert.equal(map.features[0].properties.id,'exact-id');
+  assert.equal((await read({state:'Maharashtra',levels,plot:'1',parcelId:'exact-id'})).info,'Fixture plot information');
+  await assert.rejects(()=>read({state:'Maharashtra',levels,plot:'1',parcelId:'different'}),{status:409});
+  const blocked=makeStateMapReader(async()=>new Response('',{status:302,headers:{location:'https://example.invalid/login'}}));
+  await assert.rejects(()=>blocked({state:'Maharashtra',levels:[]}),{status:403});
 });
