@@ -1,15 +1,10 @@
 name: Verify candidate public cadastral viewers
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'scripts/probe-state-map-sources.mjs'
-      - '.github/workflows/state-source-probe.yml'
 permissions:
   contents: read
 jobs:
   probe:
-    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/live-cadastral-sources'
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
@@ -20,4 +15,4 @@ jobs:
         with:
           node-version: 24
       - name: Check public viewer connectivity and interface hints
-        run: node scripts/probe-state-map-sources.mjs Assam
+        run: node scripts/probe-state-map-sources.mjs

@@ -183,3 +183,19 @@ that no parcels were returned. The cadastral directory lists Kushavati
 district as well, which may differ from the dated reference district layer.
 Goa's government records portal is linked separately. The pilot has no
 holder-name index, verified village-reference crosswalk, or exact RoR URL.
+
+### Candidate access findings
+
+The [initial public viewer probe](https://github.com/SuryaNJena/india-land-search/actions/runs/49079830867/job/150972085653)
+confirmed Goa's HTTP 200 response and the legacy NIC menu. Maharashtra
+redirected, Gujarat timed out, Kerala presented an expired TLS certificate,
+and Rajasthan and Jharkhand timed out from the runner. The
+[Assam public-client inspection](https://github.com/SuryaNJena/india-land-search/actions/runs/49090741648/job/151006426048)
+returned HTTP 200 and its JavaScript entry point, with no recognized
+public cadastral endpoint paths from the bounded source inspection. These
+states retain their official links. Additional public API qualification
+requires an observed location and parcel contract.
+
+The candidate probe workflow is manually dispatched. Its default checks
+only public viewer pages and bounded script metadata; the optional
+`Goa --goa-live` command runs the two-village contract check when needed.
