@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {createRequire} from 'node:module';
+import {resolveVillage,resolveRI} from '../dist/shared-villages.mjs';
+import {officialVillagePath,findChildBranch} from '../dist/state-map-location.mjs';
+import {makeLandReviewWorker} from '../worker/odisha.mjs';
+
+globalThis.Sanscript=createRequire(import.meta.url)('../dist/vendor/sanscript.js');
+const kap={state:'Odisha',id:'396406',district:'Kendrapara',tehsil:'Kendrapara Sadar',village:'Kapaleswar'};
+test('only the verified Kapaleswar gets its complete map path',async()=>{
+  const empty=async()=>[];
+  const {match}=await resolveVillage(kap,empty);
+  assert.equal(match.portalCode,'19-3-79');
+  assert.equal(match.riCode,'8');
+  assert.equal((await resolveVillage({...kap,district:'Cuttack'},empty)).match,undefined);
+  assert.equal((await resolveVillage({...kap,id:'397804'},empty)).match,undefined);
+});
+test('a survey qualifier can resolve via an Odia revenue hierarchy',async()=>{
+  const menus={'':[{code:'19',label:'କେନ୍ଦ୍ରାପଡ଼ା'}],19:[{code:'3',label:'କେନ୍ଦ୍ରାପଡା'}],'19-3':[{code:'80',label:'ଗରାପୁର'}]};
+  const {match}=await resolveVillage({...kap,id:'other',village:'Garapur',local:'ଗରାପୁର'},async key=>menus[key]);
+  assert.equal(match?.portalCode,'19-3-80');
+});
+test('RI metadata is checked against the cadastral village menu',async()=>{
+  const calls=[];
+  const place=await resolveRI({...kap,portalCode:'19-3-79'},async key=>{
+    calls.push(key);return key==='19-3-8'?[{code:'79',label:'Kapaleswar'}]:[];
+  },undefined,async()=>[{code:'8',label:'Garapur'}]);
+  assert.equal(place?.riCode,'8');
+  assert.deepEqual(calls,['19-3-8']);
+});
+test('reference districts and official codes are distinct, retaining leading zeros',()=>{
+  assert.deepEqual(officialVillagePath({state:'Uttar Pradesh',district:'Agra',districtCode:'118'}),['146']);
+  assert.equal(officialVillagePath({state:'Maharashtra',district:'Akola'})[1],'05');
+});
+test('a missing intermediate level requires a unique child and complete coverage',async()=>{
+  const options=[{code:'01',label:'A'},{code:'02',label:'B'}];
+  const load=async code=>[{code:'03',label:code==='02'?'Narpatganj':'Other'}];
+  assert.equal((await findChildBranch(options,'Narpatganj',load))?.code,'02');
+  assert.equal(await findChildBranch(options,'Narpatganj',()=>load('02')),undefined);
+  assert.equal(await findChildBranch(Array(50).fill(options[0]),'Other',load),undefined);
+});
+test('tenant browsing is explicit, bounded, no-store and separate from directory metadata',async()=>{
+  const origin='https://test.example';
+  const worker=makeLandReviewWorker({assets:{},readTenants:async(_,{directory})=>directory?
+    {level:'ri',options:[{code:'8',label:'North'}]}:
+    {tenants:Array.from({length:27},(_,i)=>({name:'Sample '+i,khata:String(i+1)}))}});
+  const post=(path,body)=>worker.fetch(new Request(origin+'/api/odisha/'+path,{method:'POST',
+    headers:{origin,'content-type':'application/json'},body:JSON.stringify({location:'19-3-79',...body})}));
+  assert.equal((await (await post('locations',{})).json()).level,'ri');
+  for(const body of [{},{page:-1},{page:1.5},{page:0,names:['x']},{page:0,location:'19'}]){
+    assert.equal((await post('tenant-search',body)).status,400);
+  }
+  const response=await post('tenant-search',{page:0});
+  assert.equal(response.headers.get('cache-control'),'no-store');
+  const first=await response.json();
+  assert.equal(first.entries.length,25);
+  assert.deepEqual(first.entries[0],{tenant:'Sample 0',khata:'1'});
+  assert.equal((await (await post('tenant-search',{page:1})).json()).entries.length,2);
+});
