@@ -199,3 +199,24 @@ requires an observed location and parcel contract.
 The candidate probe workflow is manually dispatched. Its default checks
 only public viewer pages and bounded script metadata; the optional
 `Goa --goa-live` command runs the two-village contract check when needed.
+
+## Assam and remaining sources — 13 December 2026
+
+The [public viewer observation](https://github.com/SuryaNJena/india-land-search/actions/runs/49094269924/job/151017541528) confirmed Assam's district, circle and village menus and Maharashtra's newer REST interface. The [adapter and deployment check](https://github.com/SuryaNJena/india-land-search/actions/runs/49094803730/job/151019255057) independently returned 27 Assam districts, eight Dhubri circles, 102 villages for the chosen circle and all 761 Dag records for Rouwa 1M Khand. Both production deployments also returned 5,579 Goa parcels with HTTP 200; the OCI relay returned the expected Pages CORS origin.
+
+### Assam — live directory and Dag records (partial pilot)
+
+The fixed public origin is [Assam BhuNaksha](https://bhunaksha.assam.gov.in/). The observed routes are GET `/bhunakshaBackEnd/proxy/districts`, POST JSON `/bhunakshaBackEnd/proxy/circles` with `dist_code`, POST JSON `/bhunakshaBackEnd/proxy/villages` with `circle_code`, and POST JSON `/bhunakshaBackEnd/proxy/getAllDagsFromDharitree` with `dist_code` and `location` (the full village code). Directory entries contain code/value pairs; the Dag result has a data array. The app retains the original hierarchical codes, matches bilingual location aliases, and displays the exact Dag number, patta number/type, land class and area units when provided. It does not cache owner records or claim that a Dag match proves ownership. The public map's WMS capabilities call returned HTTP 500 and includes authorization parameters and an upstream WMS URL. The app does not copy those parameters or relay arbitrary URLs. Geometry and owner information therefore remain official-portal features, not verified integrated features.
+
+### Other candidates
+
+| State | Observation | Next qualification requirement |
+| --- | --- | --- |
+| Maharashtra | Browser returned 200 for REST location lists, extent, plot list and selected Plot Info; standalone requests initially redirected | Verify ordinary anonymous session, exact geometry and plot identity |
+| Punjab | Public ASP.NET cadastral map returned 200; district selection returned an asynchronous form postback and tehsil options | Verify village/map output and any required session/verification |
+| Manipur | Flutter village GIS shell returned 200 | Establish available public village/parcel data and source terms |
+| Kerala | Expired TLS certificate | Valid official TLS endpoint |
+| Nagaland | Certificate hostname mismatch | Valid official HTTPS hostname |
+| Gujarat, Jharkhand, Rajasthan, Uttarakhand, Madhya Pradesh, Himachal Pradesh | Timed out from the bounded runner probes | Reachable official public service and verified source contract |
+
+No TLS verification is disabled. No CAPTCHA, OTP, login, or rate limit is bypassed. The candidate workflow is opt-in after qualification; the default tests remain synthetic/offline.

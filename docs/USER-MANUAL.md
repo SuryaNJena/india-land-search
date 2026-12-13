@@ -83,7 +83,7 @@ Tab selection glides between items in the sidebar and on Home. Navigating betwee
 In **Village maps**, select a state under **Other state sources**. Chhattisgarh,
 Bihar, and Goa let you open a village map and highlight plot numbers from an official
 record. Uttar Pradesh shows the official village map and highlights one plot by
-number. Open the government records links for the holder search. Jharkhand and
+number. In Assam, choose district, circle and village, then load the official Dag list and select a Dag number to see available patta, area and land class. The cadastral geometry and owner fields have not been verified; use the official BhuNaksha and Dharitree links. Open the government records links for the holder search. Jharkhand and
 Rajasthan provide official map and records links. In Goa, choose the official
 district, taluka, village and sheet. If several parcels share a plot number,
 click the intended parcel to open its exact details.
