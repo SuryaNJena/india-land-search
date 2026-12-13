@@ -10,7 +10,7 @@ const regions={
   Tripura:'tr','Uttar Pradesh':'up',Uttarakhand:'uk','West Bengal':'wb'
 };
 const villageCatalogs=new Set(['od','cg','br','jh','rj','up']);
-const villagesWithOutlines=new Set(['od','cg']);
+const villagesWithOutlines=new Set(['od','cg','br','jh','rj','up']);
 const cache=new Map();
 export const stateShortName=state=>(state==='Telangana'?'TG':regions[state]?.toUpperCase());
 export const geographyKey=value=>String(value??'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu,'');
@@ -38,6 +38,10 @@ export async function districtGeography(state,atlas) {
 export async function villageOutlines(state,district) {
   const config=geographyFor(state);
   if (!config?.outlines) return [];
+  if (config.code!=='od' && config.code!=='cg') {
+    const outlineDistricts=await loadGeography('region-'+config.code+'-outline-index.json');
+    if (!outlineDistricts.includes(district.code)) return [];
+  }
   const filename=config.code==='od'?'odisha-boundaries-'+district.code+'.json':'region-'+config.code+'-boundaries-'+district.code+'.json';
   const rows=await loadGeography(filename);
   return rows.map(row=>boundaryPlace(row,district.name,state,district.code));

@@ -113,9 +113,37 @@ try {
     return Math.abs(bottom(form.querySelector('input[name=lon]'))-bottom(form.querySelector('button')))<2;
   });
   assert.equal(aligned,true);
+  const mapNavigation=page.locator('#home-atlas [aria-label="Map navigation"]');
+  for (const [state,district] of [['Bihar','Patna'],['Jharkhand','Ranchi'],['Rajasthan','Jaipur'],['Uttar Pradesh','Lucknow']]) {
+    await page.getByLabel('State or union territory').selectOption(state);
+    const picker=page.getByLabel('Choose a district in '+state);
+    await picker.selectOption({label:district});
+    await page.getByText('Survey of India · Village boundaries',{exact:true}).waitFor();
+    await mapNavigation.locator('[aria-current="location"]').filter({hasText:new RegExp('^'+district+'$')}).waitFor();
+    if (state==='Bihar') {
+      await page.setViewportSize({width:390,height:844});
+      assert.equal(await mapNavigation.evaluate(nav=>nav.scrollWidth<=nav.clientWidth),true);
+      const fitted=await page.locator('#home-atlas canvas').evaluate(async canvas=>{
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        const ctx=canvas.getContext('2d');
+        const left=ctx.getImageData(0,0,1,canvas.height).data;
+        const right=ctx.getImageData(canvas.width-1,0,1,canvas.height).data;
+        return [left,right].every(edge=>edge.every((value,index)=>index%4!==3||value===0));
+      });
+      assert.equal(fitted,true,'A fitted district stays inside the map after resizing');
+      if(evidence){await mkdir(evidence,{recursive:true});await page.locator('#home-atlas').screenshot({path:resolve(evidence,'13-bihar-atlas-mobile.png')});}
+      await page.setViewportSize({width:915,height:720});
+    }
+    await mapNavigation.getByRole('button',{name:state+' districts'}).click();
+    await picker.waitFor();
+    await mapNavigation.getByRole('button',{name:'India overview'}).click();
+    await mapNavigation.locator('[aria-current="location"]').filter({hasText:'India overview'}).waitFor();
+  }
   await page.setViewportSize({width:1440,height:1000});
   await page.getByLabel('State or union territory').selectOption('Chhattisgarh');
   const cgDistrict=page.getByLabel('Choose a district in Chhattisgarh');
+  await mapNavigation.getByRole('button',{name:'India overview'}).waitFor();
+  assert.equal(await mapNavigation.evaluate(nav=>nav.getBoundingClientRect().bottom<=nav.closest('.lr-parcel-map').querySelector('.lr-map-viewport').getBoundingClientRect().top),true);
   await cgDistrict.selectOption({label:'Kabirdham'});
   await page.getByText('Survey of India · Village boundaries',{exact:true}).waitFor();
   await page.locator('#village-finder input').fill('Adhchara');
@@ -158,7 +186,7 @@ try {
     return {x:x-cx+width/2,y:y-cy+height/2};
   });
   await atlasCanvas.click({position:districtPoint});
-  await page.getByRole('button',{name:'Odisha districts'}).waitFor();
+  await mapNavigation.getByRole('button',{name:'Odisha districts'}).waitFor();
   await page.getByRole('button',{name:'Odisha districts'}).click();
   await districtPicker.waitFor();
   await page.locator('#village-finder input').fill('Bharatpada');

@@ -165,7 +165,7 @@ export function mountParcelBasemap(root,{geographic,geographicRaster,referenceBo
   }
   const nodes=new Map();
   const clickPaths=[];
-  let center=initialCenter, zoom=7, pin, pinMode=false, tiles=false, start, dirty=true;
+  let center=initialCenter, zoom=7, pin, pinMode=false, tiles=false, start, autoFit=true, fitFrames;
   let tileFailures=0;
   let gpsRequest=0;
   let overlayFeatures=[], overlayHighlights=new Map(), overlaySelect, overlayKey;
@@ -304,17 +304,18 @@ export function mountParcelBasemap(root,{geographic,geographicRaster,referenceBo
   }
 
   function fit(frames=pin?[pin]:[]) {
+    autoFit=true;fitFrames=frames;
     const [width,height]=dimensions();
     if (!width || !height) return;
     const overlayBounds=overlayFeatures.length || overlayKey && raster ? featureBounds(overlayFeatures,[...rasterPoints,...frames]) : null;
     const frame=overlayBounds??(frames.length?featureBounds(matchingFeatures.length?matchingFeatures:features,
       raster?[...rasterPoints,...frames]:frames):bounds);
     ({center,zoom}=fitViewport(frame,width,height,fractional));
-    dirty=false;
     draw();
   }
 
   function pan(x,y) {
+    autoFit=false;
     const [cx,cy]=projectPosition(center,zoom);
     const [longitude,latitude]=unprojectPosition([cx+x,cy+y],zoom);
     center=[wrapLongitude(longitude),Math.max(-maxLatitude,Math.min(maxLatitude,latitude))];
@@ -322,6 +323,7 @@ export function mountParcelBasemap(root,{geographic,geographicRaster,referenceBo
   }
 
   function changeZoom(amount) {
+    autoFit=false;
     zoom=Math.max(0,Math.min(19,zoom+amount));
     draw();
   }
@@ -354,7 +356,7 @@ export function mountParcelBasemap(root,{geographic,geographicRaster,referenceBo
 
   const resize=()=>{
     if (!viewport.isConnected) {observer.disconnect();return;}
-    if (dirty) fit(); else draw();
+    if (autoFit) fit(fitFrames); else draw();
   };
   const observer=new ResizeObserver(resize);
   observer.observe(viewport);

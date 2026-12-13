@@ -372,7 +372,7 @@ function portalView() {
     $('portal-results').innerHTML=matched.map(p=>{
       const source=Object.hasOwn(stateSources,p.name)?stateSources[p.name]:undefined;
       return `<article class="card"><span class="badge">${escape(source?.levels?'Live parcel lookup':p.mode)}</span><h3>${escape(p.name)}</h3>
-        <div class="actions">${tag(source?.records??p.record,source?.recordLabel??p.label)}${tag(source?.map??p.map,'Cadastral maps')}</div></article>`;
+        <div class="actions">${tag(source?.records??p.record,source?.recordLabel??p.label)}${(source?.map??p.map)!==(source?.records??p.record)?tag(source?.map??p.map,p.mapLabel??'Cadastral maps'):''}</div></article>`;
     }).join('')||empty('No portals match your search.');
   };
   $('portal-search').oninput=results;results();

@@ -1,5 +1,6 @@
 import {districtGeography,geographyFor,geographyKey as key,loadGeography,stateShortName,villageOutlines} from './state-geography.mjs';
 import {mountParcelBasemap} from './parcel-basemap.mjs';
+import {placeKey} from './shared-villages.mjs';
 
 const districtCredits='<a href="https://nwdp.nwic.gov.in/dataset/district-boundary">Survey of India district boundaries via the National Water Data Portal</a>';
 const legacyDistrictCredits='<a href="https://www.geoboundaries.org/api/current/gbOpen/IND/ADM2/">Districts by Pathways Data and LGD via geoBoundaries</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>';
@@ -35,7 +36,7 @@ export function mountLocationAtlas(root,{onChoose,onState}={}){
       : next.raster?'Official geographic sheet image':'Geographic coordinates unavailable. Open the native sheet to inspect parcels.';
   }
   const pins={};
-  async function show(places=selection,state=region,districtCode=''){
+  async function show(places=selection,state=region,districtCode='',focusNavigation=false){
     selection=places;region=state;
     const version=++revision;
     try{
@@ -65,7 +66,7 @@ export function mountLocationAtlas(root,{onChoose,onState}={}){
         return {properties:{id,name,shortName:stateShortName(name),kind,center},geometry:{type:'MultiPolygon',coordinates:polygons}};
       }
       const districtFeature=d=>feature('district/'+d.code,d.name,d.polygons,'district',d.label);
-      const villageFeature=p=>feature('village/'+p.id+'/'+p.tehsil,p.village,p.polygons,'village',p.center);
+      const villageFeature=p=>feature('village/'+placeKey(p),p.village,p.polygons,'village',p.center);
       const villagesByFeature=new Map(shapes.map(p=>[villageFeature(p).properties.id,p]));
       const features=villageMode?shapes.map(villageFeature)
         :districtMode?(district?[district]:districts).map(districtFeature)
@@ -83,12 +84,33 @@ export function mountLocationAtlas(root,{onChoose,onState}={}){
         const village=villagesByFeature.get(id);
         if(village)onChoose?.(village);else {onState?.(id);void show([],id);}
       }});
+      const navigation=document.createElement('nav');
+      navigation.className='atlas-navigation';navigation.setAttribute('aria-label','Map navigation');
+      const path=document.createElement('div');path.className='atlas-navigation-path';
+      function level(label,activate){
+        const item=document.createElement(activate?'button':'span');
+        item.textContent=label;
+        if(activate){item.type='button';item.className='button secondary';item.onclick=activate;}
+        else {item.className='atlas-current';item.setAttribute('aria-current','location');item.tabIndex=-1;}
+        path.append(item);
+      }
+      level('India overview',state?()=>void show([],'','',true):undefined);
+      if(state){
+        level(state+' districts',villageMode||district?()=>void show([],state,'',true):undefined);
+        if(district||villageMode){
+          const label=district?.name??(villages.length===1?villages[0].village:
+            villages.length+' selected villages');
+          level(label);
+        }
+      }
+      navigation.append(path);
+      root.prepend(navigation);
       if(districtMode&&!district&&!villageMode){
         const label=document.createElement('label'), select=document.createElement('select');
         label.className='label atlas-district';label.textContent=config.districtPickerLabel??'Choose a district in '+state;
         select.append(new Option('Select district',''),...districts.map(d=>new Option(d.name,d.code)));
         select.onchange=()=>{if(select.value)void show([],state,select.value);};
-        label.append(select);root.append(label);
+        label.append(select);navigation.append(label);
       }
       if(district&&!villageMode){
         const note=document.createElement('small');
@@ -101,14 +123,7 @@ export function mountLocationAtlas(root,{onChoose,onState}={}){
       credit.innerHTML=villageMode?villageCredits:districtMode?(config.code==='od'?legacyDistrictCredits:districtCredits):stateCredits;
       root.append(credit,parcelStatus);
       if(overlay)setParcelOverlay(overlay);
-      if(villageMode||district){
-        const back=document.createElement('button');back.type='button';back.className='plain-link';
-        back.textContent=state+' districts';back.onclick=()=>void show([],state);credit.append(back);
-      }
-      if(state){
-        const reset=document.createElement('button');reset.type='button';reset.className='plain-link';
-        reset.textContent='India overview';reset.onclick=()=>void show([],'');credit.append(reset);
-      }
+      if(focusNavigation)navigation.querySelector('[aria-current="location"]')?.focus({preventScroll:true});
     }catch(error){if(version===revision&&root.isConnected)root.textContent=error.message;}
   }
   setParcelOverlay.show=()=>root.scrollIntoView({block:'start'});

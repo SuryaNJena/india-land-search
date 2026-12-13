@@ -43,7 +43,7 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState}) {
     const geography=geographyFor(state);
     const live=source?.levels && (runtime.hosted || runtime.apiBase);
     const links=source?statePortalLinks(state,tag)
-      : portal?tag(portal.record,'Open '+portal.label)+(portal.map?tag(portal.map,'Open official parcel map'):''):'';
+      : portal?tag(portal.record,'Open '+portal.label)+(portal.map&&portal.map!==portal.record?tag(portal.map,portal.mapLabel?'Open '+portal.mapLabel:'Open official parcel map'):''):'';
     panel.innerHTML=`<h2>${escape(state)} ${mode==='ror'?'records of rights':mode==='plots'?'plot records':'village maps'}</h2>
       <p class="actions">${links}</p>
       <label class="label active-village" data-active-village hidden>Active village<select></select></label>
@@ -71,7 +71,7 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState}) {
           <canvas width="1100" height="720" aria-label="Village parcel map. Use the plot-number field to select a parcel without the map."></canvas>
         </div>
         <section class="bhu-plot-info" data-state-plot role="status" hidden></section>
-      </div>`:`<p>${escape(source?.reason||'Open the official viewer for cadastral maps and record details.')}</p>`)+
+      </div>`:`<p>${escape(source?.reason||(portal?.map?'Use the official links to view available maps and records.':'Use the official state service for available records and land services.'))}</p>`)+
       (mode==='maps'&&geography?'<details class="live-location" data-state-reference><summary>Reference atlas</summary><div data-state-atlas></div></details>':'');
     const chosenPlaces=()=>selectedPlaces().filter(candidate=>candidate.state===state);
     let place=chosenPlaces().at(-1), changeVillage, finder;

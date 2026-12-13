@@ -15,7 +15,7 @@ Official land records and cadastral maps displayed here come from the relevant g
 
 ## Get started
 
-- **Find a village or search a name.** Start on **Home**. Choose one or more villages from the atlas or the name picker. Use **Start with a name** for a guided search, or visit **Name Matching** to edit and save spellings using the Odia keypad.
+- **Find a village or search a name.** Start on **Home**. Use the navigation above the atlas to return to the India or state district view. Choose one or more villages from the atlas or the name picker. Use **Start with a name** for a guided search, or visit **Name Matching** to edit and save spellings using the Odia keypad.
 - **Inspect a known plot or khata.** Open **Plot Records** for BhuNaksha Plot Info and a shaded sheet preview. Use **Records of Rights** for the front page, plot schedule, and printable PDF.
 - **Explore maps and dues.** **Village Maps** combines an OpenStreetMap atlas with native cadastral sheets. Pick or switch villages without entering portal codes. In Odisha, start a name scan when you want to highlight matches on the active sheet. **Land revenue** opens the official Odisha e-Pauti payment or receipt service and shows the holding details to enter.
 - **Try it with sample records.** On a hosted site, choose **Take a tour**. For the offline demo, extract the release ZIP, run `node serve.mjs` with Node.js 24, and open the URL printed in the terminal.
@@ -68,47 +68,48 @@ reference data and fictional records. [Developer guide](docs/DEVELOPER-GUIDE.md)
 Ordered by depth of integration. Reference districts and village outlines come
 from dated datasets. Administrative reorganizations may be newer than these
 layers. A dash means that feature is unavailable in the app or unverified.
-**Portal** opens the state’s own map viewer. Compatible imports and local
+**Portal** opens the official map or map-request service. Bhuvan and village
+GIS links provide geographic reference. Compatible imports and local
 name review are available across states. [Source data and attribution](docs/DATA-SOURCES.md)
 
 | State or union territory | District map | Village suggestions | District → village outlines | Cadastral maps | Plot Info | Records |
 | --- | --- | --- | --- | --- | --- | --- |
 | Odisha | Yes | Yes | Yes | Live vector | Live | Village name lookup and RoR |
 | Chhattisgarh | Yes | Yes | Yes | Live vector | Live | Exact Bhuiyan link |
-| Bihar | Yes | Yes | — | Live vector | Live | Official records portal |
-| Uttar Pradesh | Yes | Yes | — | Live raster | Live | Official records portal |
-| Jharkhand | Yes | Yes | — | Portal | — | Official records portal |
-| Rajasthan | Yes | Yes | — | Portal | — | Official records portal |
+| Bihar | Yes | Yes | Yes | Live vector | Live | Official records portal |
+| Uttar Pradesh | Yes | Yes | Yes | Live raster | Live | Official records portal |
+| Jharkhand | Yes | Yes | Yes | Portal | — | Official records portal |
+| Rajasthan | Yes | Yes | Yes | Portal | — | Official records portal |
 | Andaman and Nicobar Islands | Yes | — | — | — | — | Official records portal |
 | Andhra Pradesh | Yes | — | — | Portal | — | Official records portal |
-| Arunachal Pradesh | Yes | — | — | — | — | DILRMP directory |
-| Assam | Yes | — | — | — | — | Official records portal |
+| Arunachal Pradesh | Yes | — | — | — | — | Official land services |
+| Assam | Yes | — | — | Portal | — | Official records portal |
 | Chandigarh | Yes | — | — | — | — | Official records portal |
-| Dadra and Nagar Haveli and Daman and Diu | Yes | — | — | — | — | DILRMP directory |
+| Dadra and Nagar Haveli and Daman and Diu | Yes | — | — | Portal (DNH) | — | Official UT services |
 | Delhi | Yes | — | — | — | — | Official records portal |
 | Goa | Yes | — | — | Portal | — | Official records portal |
 | Gujarat | Yes | — | — | Portal | — | Official records portal |
-| Haryana | Yes | — | — | — | — | Official records portal |
+| Haryana | Yes | — | — | Bhuvan reference portal | — | Official records portal |
 | Himachal Pradesh | Yes | — | — | Portal | — | Official records portal |
 | Jammu and Kashmir | Yes | — | — | — | — | Official records portal |
 | Karnataka | Yes | — | — | — | — | Official records portal |
-| Kerala | Yes | — | — | — | — | Official records portal |
+| Kerala | Yes | — | — | Portal | — | Official records portal |
 | Ladakh | Yes | — | — | — | — | Official records portal |
-| Lakshadweep | Yes | — | — | — | — | DILRMP directory |
+| Lakshadweep | Yes | — | — | — | — | Revenue Department |
 | Madhya Pradesh | Yes | — | — | — | — | Official records portal |
 | Maharashtra | Yes | — | — | Portal | — | Official records portal |
-| Manipur | Yes | — | — | — | — | DILRMP directory |
-| Meghalaya | Yes | — | — | — | — | DILRMP directory |
-| Mizoram | Yes | — | — | — | — | DILRMP directory |
-| Nagaland | Yes | — | — | — | — | DILRMP directory |
-| Puducherry | Yes | — | — | — | — | DILRMP directory |
-| Punjab | Yes | — | — | — | — | Official records portal |
-| Sikkim | Yes | — | — | — | — | DILRMP directory |
-| Tamil Nadu | Yes | — | — | — | — | Official records portal |
-| Telangana | Yes | — | — | — | — | Official records portal |
+| Manipur | Yes | — | — | Village GIS portal | — | Official records portal |
+| Meghalaya | Yes | — | — | — | — | Land Records and Survey contacts |
+| Mizoram | Yes | — | — | — | — | Official land services |
+| Nagaland | Yes | — | — | Portal | — | Official records portal |
+| Puducherry | Yes | — | — | — | — | Official records portal |
+| Punjab | Yes | — | — | Portal | — | Official records portal |
+| Sikkim | Yes | — | — | — | — | Official registration and land services |
+| Tamil Nadu | Yes | — | — | Portal (FMB) | — | Official records portal |
+| Telangana | Yes | — | — | Bhuvan reference portal | — | Official records portal |
 | Tripura | Yes | — | — | — | — | Official records portal |
-| Uttarakhand | Yes | — | — | — | — | Official records portal |
-| West Bengal | Yes | — | — | — | — | Official records portal |
+| Uttarakhand | Yes | — | — | Portal | — | Official records portal |
+| West Bengal | Yes | — | — | Portal (map request) | — | Official records portal |
 
 Live holding-name matching is village-scoped in Odisha. The other pilot
 states link to their government records portals for holder searches. The

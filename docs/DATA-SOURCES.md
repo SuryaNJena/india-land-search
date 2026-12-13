@@ -56,16 +56,58 @@ appear under their predecessor areas. The live cadastral selector follows its
 own current directory. [NWDP district release](https://nwdp.nwic.gov.in/dataset/district-boundary/resource/8d9aa2e9-9806-4f26-a4ac-48ba21e9b96d)
 
 The other discovery inputs are NWDP village releases for Chhattisgarh, Bihar,
-Jharkhand, Rajasthan, and Uttar Pradesh. Chhattisgarh includes simplified
-village outlines by district. Bihar, Jharkhand, Rajasthan, and Uttar Pradesh
-include names and representative points. Reference identifiers belong to
-these datasets. The cadastral menus use their official source codes. English
-or local spellings are available where present in the source.
+Jharkhand, Rajasthan, and Uttar Pradesh. All five include simplified village
+outlines split by district and names with representative points. The small
+outline index identifies districts present in the reference release without
+loading the full village-name directory. The four added
+layers include 38 Bihar, 24 Jharkhand, 33 Rajasthan, and 75 Uttar Pradesh
+districts. Reference identifiers belong to these datasets. The cadastral
+menus use their official source codes. English or local spellings are
+available where present in the source.
 [NWDP village release](https://nwdp.nwic.gov.in/dataset/village-boundary) · [NWDP copyright policy](https://nwdp.nwic.gov.in/footer/copyrightPolicy)
 
+These four new layers were generated from the previously downloaded
+NWDP archives. Source archives and SHA-256 hashes:
+
+| Archive | SHA-256 |
+| --- | --- |
+| `br.zip` | `47f5dd09b8df42bc3266bfb66cb6e01263a43322b62b77dfc11cb669d42673d1` |
+| `jh.zip` | `1cae1d3a876be1f9cccf260bdeae2b38d93c02c93df04fb7252eaa97c1033966` |
+| `rj.zip` | `2352264c3e64fefe21a99cb1231959c5e5da11e9f97022b1969852b5fc26058b` |
+| `up.zip` | `0ea33bfa41638515d4141449a66a249359a38af0f22f16beb532ec4ee8b8a7f3` |
+
 Regenerate these extracts with `python scripts/build-state-geography.py
-<archive-directory>` using Python with Shapely and pyproj. Name the original
-archives `district.zip`, `cg.zip`, `br.zip`, `jh.zip`, `rj.zip`, and `up.zip`.
-The generator prints the input hashes and feature counts. It includes
-administrative geography and locality labels. Review the [state integration checklist](STATE-INTEGRATION-CHECKLIST.md)
+<archive-directory> --regions br jh rj up` using Python with Shapely and
+pyproj. Name the source archives by their region code (e.g. `br.zip`).
+The generator prints input hashes and counts. It accepts archives for the
+remaining jurisdictions with a matching district reference file; register
+a new state in `dist/state-geography.mjs` after verifying the assets and
+directory coverage. Review the [state integration checklist](STATE-INTEGRATION-CHECKLIST.md)
 before enabling additional live capabilities.
+
+### Additional official handoffs, checked 13 December 2026
+
+| Jurisdiction | Source for the link |
+| --- | --- |
+| Assam | [ILRMS](https://ilrms.assam.gov.in/) · [BhuNaksha](https://bhunaksha.assam.gov.in/) |
+| Punjab | [Village cadastral map](https://jamabandi.punjab.gov.in/CadastralMap.aspx) · [Digital Fard](https://jamabandi.punjab.gov.in/DigitalFard.aspx) |
+| Uttarakhand | [Government land records review](https://cdnbbsr.s3waas.gov.in/s3d69116f8b0140cdeb1f99a4d5096ffe4/uploads/2025/07/20250730573715494.pdf) identifies the Bhulekh and BhuNaksha viewers. |
+| Dadra and Nagar Haveli and Daman and Diu | [UT services](https://ddd.gov.in/quick-links/) · [DNH official map listing](https://dnh.gov.in/importantlinks/) |
+| Manipur | [Land Resources Department](https://www.elandmanipur.mn.gov.in/) links Loucha Pathap and village GIS. |
+| Nagaland | [Directorate of Land Records and Survey](https://dlrs.nagaland.gov.in/) links the [land records and digital cadastre](https://www.lrsror.nagaland.gov.in/). |
+| Puducherry | [District land records](https://puducherry-dt.gov.in/service/land-records/) · [Nilamagal](https://nilamagal.py.gov.in/public/) |
+| Tamil Nadu | [NIC announcement of integrated RoR and FMB](https://cdnbbsr.s3waas.gov.in/s3b5f1e8fb36cd7fbeb7988e8639ac79e9/uploads/2026/03/2026032722.pdf) |
+| Arunachal Pradesh | [LISA](https://lisa.arunachal.gov.in/) provides land services and revenue payment. |
+| Sikkim | [Official property registration and land services](https://registry.sikkim.gov.in/home/index) |
+| Kerala | [Kerala Land Records Modernization Mission cadastral viewer](https://emaps.kerala.gov.in/bhunaksha/kl/homenew.html) |
+| Haryana and Telangana | [ISRO Bhuvan cadastral reference coverage](https://bhuvanlite.nrsc.gov.in/kyrdemo/) links state portals for planning and reference. |
+| West Bengal | [Land and Land Reforms Department access to map requests](https://coochbehar.gov.in/land-land-reforms/) |
+| Mizoram | [e-ram land-service applications](https://eram.mizoram.gov.in/) |
+| Lakshadweep | [Revenue Department information](https://lakshadweep.gov.in/department-of-revenue/) |
+| Meghalaya | [Directorate of Land Records and Survey contact directory](https://meghalaya.gov.in/index.php/key-contacts/department/39) |
+
+
+The links offer access to the respective government services. Live API
+access, exact parcel joins, and transactional functionality for these
+additional sources have yet to be verified. Direct downloads and API
+probes timed out during this update. Source terms govern reuse.
