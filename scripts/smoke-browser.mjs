@@ -806,6 +806,65 @@ try {
     await page.locator('#other-state-sources '+selector).waitFor();
     assert.deepEqual(await page.locator('#other-state-sources [data-state-levels] select').evaluateAll(nodes=>nodes.map(n=>n.value)),menu.map(item=>item[0]));
   }
+  // Balipada: a single resolved path fills both official forms and travels between tabs.
+  for(const endpoint of ['locations','map-locations','maps'])await page.unroute('**/api/odisha/'+endpoint);
+  const ganjam={'':[['5','ଗଂଜାମ']],'5':[['23','କୁକୁଡ଼ାଖଣ୍ଡି']],'5-23':[['26','ବାଲିପଡ଼ା']],'5-23-26':[['6','ବାଲିପଡ଼ା']]};
+  const circle={...ganjam,'5-23':ganjam['5-23-26'],'5-23-6':ganjam['5-23']};
+  const menuCalls=[];
+  for(const [key,menu] of [['locations',ganjam],['map-locations',circle]]){
+    await page.route('**/api/odisha/'+key,route=>{
+      const {location}=route.request().postDataJSON();
+      menuCalls.push(key+'/'+location);
+      return route.fulfill({json:{options:menu[location].map(([code,label])=>({code,label}))}});
+    });
+  }
+  await page.route('**/api/odisha/maps',route=>{
+    const {location,sheet}=route.request().postDataJSON();
+    assert.equal(location,'5-23-26-6');
+    return route.fulfill({json:sheet?{sheet,gis:'05230602601',features}:{sheets:['01','02','03','04','05','06']}});
+  });
+  async function chooseBalipada(){
+    await page.evaluate(()=>localStorage.clear());
+    await page.goto(url.href);
+    await page.locator('#home-search-form [name=state]').selectOption('Odisha');
+    await page.locator('#village-finder input').fill('Balipada');
+    await page.locator('#village-finder [data-village]').filter({hasText:'Kukudakhandi'}).first().click();
+  }
+  const checkDirectory=async expected=>{
+    await page.waitForFunction(()=>document.querySelector('[data-odisha-field="villageCode"]')?.value==='26');
+    for(const selector of ['[data-odisha-code]','[data-odisha-field]']){
+      assert.deepEqual(await page.locator(selector).evaluateAll(nodes=>nodes.map(node=>node.value)),expected);
+    }
+  };
+  await chooseBalipada();
+  await page.locator('#home-directory #bhu-canvas').waitFor();
+  await checkDirectory(['5','23','6','26']);
+  assert.equal(await page.locator('#village-finder [data-resolver]').textContent(),'');
+  assert.equal(await page.locator('#directory-village').inputValue(),'26');
+  assert.equal(await page.locator('#bhu-sheet option').count(),6);
+  assert.equal(await page.locator('#add-live-village').isDisabled(),true);
+  if(evidence)await page.locator('#home-directory').screenshot({path:resolve(evidence,'17-balipada-autofill.png')});
+  await click('Village maps');
+  await page.locator('#official-odisha-lookup #bhu-canvas').waitFor();
+  await checkDirectory(['5','23','6','26']);
+  await click('Plot records');
+  await page.locator('#official-odisha-lookup [name=number]').waitFor();
+  await checkDirectory(['5','23','6','26']);
+  await click('Records of Rights');
+  await page.locator('#official-odisha-lookup [name=khata]').waitFor();
+  await checkDirectory(['5','23','26']);
+  assert.equal(menuCalls.length,8);
+  // Completing the map directory for a suggested village counts as confirmation.
+  ganjam['5-23']=[...ganjam['5-23'],['27','ବାଲିପଡ଼ା']];
+  await chooseBalipada();
+  await page.locator('#village-finder [data-resolver] button').first().waitFor();
+  await page.locator('#home-directory > summary').click();
+  for(const [field,code] of [['tehsilCode','23'],['riCode','6'],['villageCode','26']]){
+    await page.locator('[data-odisha-field="'+field+'"]').selectOption(code);
+  }
+  await page.locator('#home-directory #bhu-canvas').waitFor();
+  assert.equal(await page.locator('#village-finder [data-resolver]').textContent(),'');
+  assert.equal(await page.locator('#directory-village').inputValue(),'26');
   assert.deepEqual(external, [], 'The browser smoke made an unmocked external request');
   const install=await browser.newContext({serviceWorkers:'allow'});
   const offline=await install.newPage();
