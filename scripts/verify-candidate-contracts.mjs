@@ -1,0 +1,61 @@
+// Bounded, opt-in public contract confirmation while evaluating new states.
+import {makeStateMapReader} from '../worker/odisha.mjs';
+const observed=['02','020101','020101010810001'];
+const pause=()=>new Promise(resolve=>setTimeout(resolve,500));
+async function assam() {
+  const read=makeStateMapReader(async(url,init)=>{await pause();const r=await fetch(url,init);console.log(JSON.stringify({state:'Assam',path:url.pathname,status:r.status}));return r;});
+  try {
+    for(let i=0;i<3;i++){
+      const {options}=await read({state:'Assam',levels:observed.slice(0,i)});
+      if(!options.some(option=>option.code===observed[i])) throw Error('Observed location not in public menu');
+      console.log(JSON.stringify({state:'Assam',stage:'directory',level:i,options:options.length}));
+    }
+    const result=await read({state:'Assam',levels:observed,map:true});
+    console.log(JSON.stringify({state:'Assam',stage:'Dag list',gisMatches:result.gis===observed[2],count:result.plots.length,sourceCount:result.sourceCount,hasDetails:result.plots.some(p=>p.info)}));
+  } catch(error){console.log(JSON.stringify({state:'Assam',stage:'adapter',error:error.message,cause:error.cause?.code}));}
+}
+const mhBase='https://mahabhunakasha.mahabhumi.gov.in';
+async function mh(path,fields,limit=8*1024*1024){
+  await pause();
+  const r=await fetch(new URL(path,mhBase),{method:'POST',body:new URLSearchParams(fields),redirect:'manual',signal:AbortSignal.timeout(12000)});
+  console.log(JSON.stringify({state:'Maharashtra',path,status:r.status,type:r.headers.get('content-type')}));
+  if(!r.ok){await r.body?.cancel();return null;}
+  const reader=r.body.getReader();let size=0;const chunks=[];
+  for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>limit){await reader.cancel();throw Error('Response exceeds the probe limit');}chunks.push(value);}
+  try{return JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{return null;}
+}
+async function maharashtra(){
+  try{
+    const state='27',giscode='UCM0501000000000000000502',srs='4326';
+    const menus=await mh('/rest/VillageMapService/ListsAfterLevelGeoref',{state,level:'1',codes:'U,',hasmap:'true'},1024*1024);
+    console.log(JSON.stringify({state:'Maharashtra',stage:'directory',groups:Array.isArray(menus)?menus.map(x=>Array.isArray(x)?x.length:null):null}));
+    const extent=await mh('/rest/MapInfo/getVVVVExtentGeoref',{state,giscode,srs},128*1024);
+    console.log(JSON.stringify({state:'Maharashtra',stage:'extent',gisMatches:extent?.gisCode===giscode,finite:[extent?.xmin,extent?.ymin,extent?.xmax,extent?.ymax].every(Number.isFinite)}));
+    const list=await mh('/rest/VillageMapService/kidelistFromGisCodeMH',{state,logedLevels:giscode},1024*1024);
+    const first=Array.isArray(list)?list[0]:null;
+    console.log(JSON.stringify({state:'Maharashtra',stage:'plot list',keys:Object.keys(list??{}).slice(0,12),count:Array.isArray(list)?list.length:null,firstFields:first&&typeof first==='object'?Object.keys(first):typeof first}));
+    const details=await mh('/rest/MapInfo/getPlotInfo',{state,giscode,plotno:'1',srs},128*1024);
+    const detail=Array.isArray(details)?details[0]:details;
+    const nested=Array.isArray(detail?.plots)?detail.plots[0]:undefined;
+    const shape=item=>item?{keys:Object.keys(item),gisCode:item.gisCode??item.giscode,plotNo:item.plotNo??item.plotno??item.kide,id:item.ID??item.id??item.plotid,infoType:typeof item.info,hasData:item.has_data}:null;
+    console.log(JSON.stringify({state:'Maharashtra',stage:'plot info',count:Array.isArray(details)?details.length:null,shape:shape(detail),nested:shape(nested)}));
+    // Test whether the public NIC vector route used by the other state viewers is implemented here.
+    const geometry=await mh('/rest/MapInfo/getVillageGeoJSon',{state,giscode,noCompress:'true'});
+    console.log(JSON.stringify({state:'Maharashtra',stage:'geometry',count:geometry?.features?.length??null,
+      properties:geometry?.features?.[0]?.properties?Object.keys(geometry.features[0].properties):null,
+      geometryType:geometry?.features?.[0]?.geometry?.type??null,
+      gisMatches:geometry?.features?.[0]?.properties?.giscode===giscode}));
+  }catch(error){console.log(JSON.stringify({state:'Maharashtra',stage:'contract',error:error.message,cause:error.cause?.code}));}
+}
+async function production(){
+  for(const [name,base,origin] of [['Pages','https://api.129.154.35.213.nip.io','https://suryanjena.github.io'],['Sites','https://landreview-odisha.thinwave16.chatgpt.site','https://landreview-odisha.thinwave16.chatgpt.site']]){
+    try{
+      const r=await fetch(base+'/api/state-maps',{redirect:'error',method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},
+        body:JSON.stringify({state:'Goa',levels:['01','30010002','40113000','000VILLAGE'],map:true}),signal:AbortSignal.timeout(25000)});
+      const data=r.ok?await r.json():null;
+      console.log(JSON.stringify({deployment:name,status:r.status,parcels:data?.features?.length??null,cors:r.headers.get('access-control-allow-origin')}));
+    }catch(error){console.log(JSON.stringify({deployment:name,error:error.cause?.code??error.message}));}
+  }
+}
+await Promise.all([assam(),maharashtra()]);
+await production();

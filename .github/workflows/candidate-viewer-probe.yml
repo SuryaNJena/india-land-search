@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/probe-public-viewer.mjs'
+      - 'scripts/verify-candidate-contracts.mjs'
       - 'scripts/probe-state-map-sources.mjs'
       - '.github/workflows/candidate-viewer-probe.yml'
   workflow_dispatch:
@@ -40,6 +41,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Check observed new-state contracts and deployed Goa API
+        run: node scripts/verify-candidate-contracts.mjs
       - name: Check remaining public viewers
         run: node scripts/probe-state-map-sources.mjs Maharashtra Uttarakhand Punjab "Madhya Pradesh" "Himachal Pradesh" Nagaland Manipur Kerala Rajasthan Gujarat Jharkhand
 
