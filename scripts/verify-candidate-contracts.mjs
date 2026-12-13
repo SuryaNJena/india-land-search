@@ -83,5 +83,21 @@ async function production(){
     }catch(error){console.log(JSON.stringify({deployment:name,error:error.cause?.code??error.message}));}
   }
 }
-await Promise.all([assam(),maharashtra()]);
+async function verifyMaharashtraAdapter(){
+  const levels=['U','05','01','000000000000000502'];
+  const read=makeStateMapReader(async(url,init)=>{await pause();const r=await fetch(url,init);console.log(JSON.stringify({state:'Maharashtra',path:url.pathname,status:r.status}));return r;});
+  try {
+    for(let i=0;i<levels.length;i++){
+      const {options}=await read({state:'Maharashtra',levels:levels.slice(0,i)});
+      if(!options.some(option=>option.code===levels[i])) throw Error('Observed location not in public menu at level '+i);
+      console.log(JSON.stringify({state:'Maharashtra',stage:'adapter-directory',level:i,options:options.length}));
+    }
+    const data=await read({state:'Maharashtra',levels,map:true});
+    const parcel=data.features.find(item=>item.properties.id==='-bO_-4r8Qw-HrvInhLHpcQ'&&item.properties.kide==='1');
+    if(!parcel)throw Error('Observed plot not in returned geometry');
+    const detail=await read({state:'Maharashtra',levels,plot:parcel.properties.kide,parcelId:parcel.properties.id});
+    console.log(JSON.stringify({state:'Maharashtra',stage:'adapter-final',parcels:data.features.length,exactPlot:detail.id===parcel.properties.id&&detail.gis===data.gis,infoPresent:Boolean(detail.info)}));
+  }catch(error){console.log(JSON.stringify({state:'Maharashtra',stage:'adapter',error:error.message,cause:error.cause?.code}));}
+}
+await Promise.all([assam(),process.argv.includes('--raw-mh')?maharashtra():verifyMaharashtraAdapter()]);
 await production();

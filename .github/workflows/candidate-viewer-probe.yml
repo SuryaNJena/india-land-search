@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   browser:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'codex/assam-and-cadastral-candidates'
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
@@ -29,7 +29,7 @@ jobs:
       - name: Observe public location requests
         env:
           LANDREVIEW_PLAYWRIGHT: ${{ runner.temp }}/landreview-browser/node_modules/playwright/index.mjs
-        run: node scripts/probe-public-viewer.mjs Assam Maharashtra --detail
+        run: node scripts/probe-public-viewer.mjs Maharashtra --detail --rural
   connectivity:
     if: github.event_name == 'workflow_dispatch' || github.head_ref == 'codex/assam-and-cadastral-candidates'
     runs-on: ubuntu-24.04

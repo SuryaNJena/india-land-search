@@ -107,7 +107,7 @@ async function inspect(browser,state,address) {
       if(choices.length<2) continue;
       const options=choices.filter(x=>x.value&&!x.disabled&&!/select|choose|--/i.test(x.text));
       if(!options.length) continue;
-      const chosen=options.find(x=>x.value!==undefined&&x.value!==null&&x.value!==''&&x.value!==options[0].value)??options[0];
+      const chosen=(state==='Maharashtra'&&index===1&&process.argv.includes('--rural')?options.find(x=>x.value==='R'):undefined)??options.find(x=>x.value!==undefined&&x.value!==null&&x.value!==''&&x.value!==options[0].value)??options[0];
       await field.selectOption(chosen.value,{timeout:2500});
       await page.waitForTimeout(1500);
       console.log(JSON.stringify({state,stage:'location-selected',field:index,optionCount:options.length,selection:{value:chosen.value,label:chosen.text},
