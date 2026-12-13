@@ -42,3 +42,25 @@ flowchart TD
 
 Each selection cancels obsolete work. Location metadata can be reused.
 Tenant pages stay out of durable caches and the public build.
+
+## Resolution rules
+
+The atlas notifies the official form on district polygon clicks and dropdown changes. Odisha uses district aliases, a district-scoped LGD join, local spellings, the revenue hierarchy and an RI hint from the Bhulekh village postback. The hint must list the village in BhuNaksha. Without a hint, inspect at most 24 circles. Existing verified mappings still pass through visible menu checks. A saved code missing from a menu requires a new selection.
+
+For other live directories keep codes as strings. Check a remembered path against the current menus. For a missing intermediate level, inspect at most 12 branches within the current parent and require a single result. In Bihar a circle can identify the subdivision. In Chhattisgarh a village can identify its revenue circle. UP village codes can disambiguate a tehsil. Keep similar spellings as suggestions. Review ambiguous locations, survey types and categories before proceeding.
+
+## Live sample checks · 14 December 2026
+
+The OCI API returned the following samples. Counts describe a single response and may change. The browser regression uses synthetic data separately.
+
+| State | Sample | Result |
+| --- | --- | --- |
+| Odisha | Kapaleswar, Kendrapara | Three sheets, 1,774 features on 01. The village postback returned RI 8 before tenant mode. |
+| Chhattisgarh | Tangarghat | 1,365 features |
+| Bihar | Ajitnagar, Narpatganj, special survey | 114 features |
+| Uttar Pradesh | Agra district, village 124649 | Extent and HTTP 200 PNG (163,123 bytes) for 14600766124649 |
+| Goa | Bardez, village 40113000 | 5,579 features |
+| Maharashtra | Rural, 07 / 09 / 270700090076960000 | 26 features |
+| Assam | Dhubri, 020101010810001 | 761 Dags, no parcel geometry |
+
+These checks do not certify statewide availability. Government menus, spellings and administrative units can change. A district selection never determines a unique village by itself.

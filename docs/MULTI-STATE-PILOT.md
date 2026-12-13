@@ -83,8 +83,8 @@ flowchart LR
 The five pilot directories were built from open NWDP geography, with 20,335
 named Chhattisgarh entries and searchable catalogs for Bihar, Jharkhand,
 Rajasthan and Uttar Pradesh. Reference village boundaries load on demand in
-Odisha and Chhattisgarh. Other pilot states show reference district boundaries
-and directory results. The shared discovery and official lookup controls carry
+Odisha, Chhattisgarh, Bihar, Uttar Pradesh, Jharkhand and Rajasthan where
+available. See [directory resolution](ATLAS-DIRECTORY.md) for current behavior. The shared discovery and official lookup controls carry
 the selected state. See the [state integration checklist](STATE-INTEGRATION-CHECKLIST.md)
 for the remaining steps toward full parity for every state.
 

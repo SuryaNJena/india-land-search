@@ -16,6 +16,7 @@ Official land records and cadastral maps displayed here come from the relevant g
 ## Get started
 
 - **Find a village or search a name.** Start on **Home**. Use the navigation above the atlas to return to the India or state district view. Choose one or more villages from the atlas or the name picker. Use **Start with a name** for a guided search, or visit **Name Matching** to edit and save spellings using the Odia keypad.
+- **Follow a boundary into the official directory.** Select a district, then a village. Home and Village Maps fill confirmed levels and let you review close spellings. The hosted Odisha view also offers **Browse village tenants** for one selected Bhulekh village at a time. [How matching works](docs/ATLAS-DIRECTORY.md)
 - **Inspect a known plot or khata.** Open **Plot Records** for BhuNaksha Plot Info and a shaded sheet preview. Use **Records of Rights** for the front page, plot schedule, and printable PDF.
 - **Explore maps and dues.** **Village Maps** combines an OpenStreetMap atlas with native cadastral sheets. Pick or switch villages without entering portal codes. In Odisha, start a name scan when you want to highlight matches on the active sheet. **Land revenue** opens the official Odisha e-Pauti payment or receipt service and shows the holding details to enter.
 - **Try it with sample records.** On a hosted site, choose **Take a tour**. For the offline demo, extract the release ZIP, run `node serve.mjs` with Node.js 24, and open the URL printed in the terminal.
@@ -74,7 +75,7 @@ name review are available across states. [Source data and attribution](docs/DATA
 
 | State or union territory | District map | Village suggestions | District → village outlines | Cadastral maps | Plot Info | Records |
 | --- | --- | --- | --- | --- | --- | --- |
-| Odisha | Yes | Yes | Yes | Live vector | Live | Village name lookup and RoR |
+| Odisha | Yes | Yes | Yes | Live vector | Live | Village name lookup, tenant pages and RoR |
 | Chhattisgarh | Yes | Yes | Yes | Live vector | Live | Exact Bhuiyan link |
 | Bihar | Yes | Yes | Yes | Live vector | Live | Official records portal |
 | Uttar Pradesh | Yes | Yes | Yes | Live raster | Live | Official records portal |

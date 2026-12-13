@@ -153,3 +153,9 @@ The browser smoke check should still confirm that the tour, dialogs, and map rem
 - Optional `node scripts/verify-candidate-contracts.mjs` checks the live public source and production Goa parity; it logs counts and shapes, not owner details.
 
 - Maharashtra: synthetic anonymous same-origin session setup, nested directory, strict village identity, valid vector geometry, exact parcel ID and rejected cross-origin/incorrect parcel responses.
+
+## Atlas handoff · BR-08 / TR-09
+
+- `tests/atlas-directory.test.mjs` checks homonyms, jurisdiction scope, localized menus, missing parents, RI confirmation and explicit tenant pagination. Run alongside `tests/shared-villages.test.mjs` and `tests/state-map-location.test.mjs`.
+- `scripts/smoke-browser.mjs` checks visible Odisha selector values for Kapaleswar, explicit tenant pages, Chhattisgarh district selection, parcel or list rendering on Home and Village Maps, and cross-page directory choices with synthetic responses.
+- [Source checks and limitations](ATLAS-DIRECTORY.md) describe the separate live checks. Keep personal records out of fixtures and screenshots.

@@ -29,6 +29,15 @@ flowchart TD
   inspect --> output["Save a map or export the RoR"]
 ```
 
+## From a boundary to an official map
+
+1. In **Home** or **Village Maps**, select a state and click a district or use the district list. The district sets the scope. Where outlines are available, click a village or use the village finder.
+2. Check the **Cadastral map** panel on Home or the official directory in Village Maps. Verified selections fill automatically. Review suggested spellings against the district and tehsil. If there are multiple matches, choose the correct entry. You can still browse the official menus.
+3. Choose the remaining category in Maharashtra, survey type in Bihar or sheet in Goa when prompted. For a completed location the app opens the parcel viewer. UP uses an official image. Assam shows a Dag list. The atlas boundary is geographic context and cannot establish a parcel boundary.
+4. To browse Odisha names, select a verified village on Home. Expand **Browse village tenants · Bhulekh**, choose one village and press **Show tenants**. Use **Previous** and **Next** for pages of 25 entries. Khata numbers appear when usable. Entries may repeat. Closing the panel clears the displayed names. A named search still returns only matching entries.
+
+The portable build has no live relay. It retains its local reference data, saved sheets, and official portal links.
+
 ## Read a plot, a map, or a RoR
 
 | Task | Where to go |
