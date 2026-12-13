@@ -78,3 +78,18 @@ can insert an extra vowel before the detached mark. That changed both the
 tehsil and village comparison keys and made the only official match look
 uncertain. Completing the separate map form also left the original suggestion
 waiting. UP can use the census village identifier in the tehsil menu.
+
+## CP2 · One selection across the two directories
+
+```mermaid
+flowchart TD
+  A[Boundary or village finder] --> B[LGD district and tehsil scope]
+  B --> C[Compare official labels and Odia romanizations]
+  C -->|One unambiguous path| D[Shared Bhulekh village code]
+  C -->|Several paths or spelling uncertain| E[Confirm once]
+  E -->|Suggestion or corresponding directory choice| D
+  D --> F[Bhulekh search and RoR]
+  D --> G[Resolve RI and check map menu]
+  G --> H[Fill official fields and open sheet]
+  G -->|Unresolved RI| I[Keep confirmed parents and ask for RI]
+```
