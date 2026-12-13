@@ -43,3 +43,27 @@ test('the README lists every supported jurisdiction and every advertised distric
     }
   }));
 });
+
+
+test('each new reference village layer has a district index and decodes real village shapes',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const {boundaryPlace}=await import('../dist/odisha-boundaries.mjs');
+  for (const state of ['Bihar','Jharkhand','Rajasthan','Uttar Pradesh']) {
+    const config=geographyFor(state);
+    assert.equal(config.outlines,true,state);
+    const read=async file=>JSON.parse(await readFile(new URL('../dist/'+file,import.meta.url),'utf8'));
+    const directory=await read(config.catalog);
+    assert.ok(directory.outlineDistricts.length>1,state);
+    const districts=await read(config.districts);
+    for (const code of directory.outlineDistricts) {
+      assert.ok(districts.some(d=>d.code===code),state+' '+code);
+      const rows=await read('region-'+config.code+'-boundaries-'+code+'.json');
+      assert.ok(rows.length>0);
+      const village=boundaryPlace(rows[0],'District',state,code);
+      assert.equal(village.state,state);
+      assert.ok(village.polygons[0][0].length>=4);
+      assert.deepEqual(village.polygons[0][0][0],village.polygons[0][0].at(-1));
+      assert.ok(village.polygons[0][0].every(([lon,lat])=>lon>65&&lon<100&&lat>5&&lat<40));
+    }
+  }
+});

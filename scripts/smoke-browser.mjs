@@ -116,6 +116,9 @@ try {
   await page.setViewportSize({width:1440,height:1000});
   await page.getByLabel('State or union territory').selectOption('Chhattisgarh');
   const cgDistrict=page.getByLabel('Choose a district in Chhattisgarh');
+  const mapNavigation=page.locator('#home-atlas [aria-label="Map navigation"]');
+  await mapNavigation.getByRole('button',{name:'India overview'}).waitFor();
+  assert.equal(await mapNavigation.evaluate(nav=>nav.getBoundingClientRect().bottom<=nav.closest('.lr-parcel-map').querySelector('.lr-map-viewport').getBoundingClientRect().top),true);
   await cgDistrict.selectOption({label:'Kabirdham'});
   await page.getByText('Survey of India · Village boundaries',{exact:true}).waitFor();
   await page.locator('#village-finder input').fill('Adhchara');
@@ -158,7 +161,7 @@ try {
     return {x:x-cx+width/2,y:y-cy+height/2};
   });
   await atlasCanvas.click({position:districtPoint});
-  await page.getByRole('button',{name:'Odisha districts'}).waitFor();
+  await mapNavigation.getByRole('button',{name:'Odisha districts'}).waitFor();
   await page.getByRole('button',{name:'Odisha districts'}).click();
   await districtPicker.waitFor();
   await page.locator('#village-finder input').fill('Bharatpada');
