@@ -29,6 +29,12 @@ export const stateSources = {
     records:'https://meebhoomi.ap.gov.in/', recordLabel:'MeeBhoomi',
     map:'https://bhunaksha.ap.gov.in/bhunakshalpm/28/index.jsp', mapLabel:'BhuNaksha citizen login',
     reason:'Select Citizen Login on the official BhuNaksha site and complete its mobile OTP and CAPTCHA verification to view parcels.'
+  },
+  Goa:{
+    records:'https://dslr.goa.gov.in/', recordLabel:'Directorate of Settlement and Land Records',
+    map:'https://bhunaksha.goa.gov.in/bhunaksha/', mapState:'30',
+    levels:['District','Taluka','Village','Sheet'], trailing:true, multiPlot:true,
+    reason:'Choose the official district, taluka, village and sheet to load the parcel map and exact Plot Info.'
   }
 };
 

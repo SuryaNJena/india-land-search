@@ -145,7 +145,7 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState}) {
       detail.hidden=false; detail.textContent='Loading official Plot Info…';
       try {
         const parcel=feature.properties;
-        const value=await requestStateMap({state,levels,plot:parcel.kide},controller.signal);
+        const value=await requestStateMap({state,levels,plot:parcel.kide,...(source.multiPlot?{parcelId:parcel.id}:{})},controller.signal);
         if (!isCurrent(controller)) return;
         if (value.gis!==map.gis || value.id!==parcel.id) throw Error('The official lookup returned a different parcel.');
         detail.innerHTML=`<h3>Plot ${escape(value.plot)}</h3><pre>${escape(value.info)}</pre>${tag(value.record,'Open official land record')}`;
@@ -181,7 +181,7 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState}) {
         status.textContent=options.length?'':'The official source lists no locations here.';
         const label=source.levels[index];
         const name=label==='District'?place?.district:
-          ['Tehsil','Subdivision','Circle'].includes(label)?place?.tehsil:
+          ['Tehsil','Taluka','Subdivision','Circle'].includes(label)?place?.tehsil:
           ['Mauza','Village'].includes(label)?place?.village:'';
         const matched=followPlace?matchOfficialLocation(options,officialVillagePath(place)[index],name):undefined;
         if (matched) {

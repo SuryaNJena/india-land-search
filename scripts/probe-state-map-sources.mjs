@@ -99,7 +99,7 @@ async function verifyGoa(map,client) {
       } catch { console.log(JSON.stringify({state,stage:'plot-response-shape',format:'non-JSON'})); }
     }
     return response;
-  },{Goa:{map,mapState:'30',levels:['District','Taluka','Village','Sheet'],trailing}});
+  });
   try {
     const districts=(await read({state,levels:[]})).options;
     console.log(JSON.stringify({state,districtCount:districts.length,trailing}));
@@ -108,8 +108,8 @@ async function verifyGoa(map,client) {
       for(let index=1;index<4;index++) {
         const options=(await read({state,levels})).options;
         if(!options.length) throw Error('No next location options');
-        if(district.code==='02' && index===2) console.log(JSON.stringify({state,stage:'south-villages',options:options.slice(0,10)}));
-        const chosen=district.code==='02' && index===2?(options[1]??options[0]):options[0];
+        if(district.code==='02' && (index===1||index===2)) console.log(JSON.stringify({state,stage:'south-location-options',index,options:options.slice(0,10)}));
+        const chosen=district.code==='02' && index===1?(options[1]??options[0]):options[0];
         levels.push(chosen.code);labels.push(chosen.label);
       }
       const data=await read({state,levels,map:true});
@@ -117,7 +117,7 @@ async function verifyGoa(map,client) {
       const parcels=data.features.filter(({properties})=>/^\d{1,12}(?:\/\d{1,12}){0,5}$/.test(properties.kide));
       for(const parcel of parcels.slice(0,2)) {
         try {
-          const detail=await read({state,levels,plot:parcel.properties.kide});
+          const detail=await read({state,levels,plot:parcel.properties.kide,parcelId:parcel.properties.id});
           const exactPlot=detail.gis===data.gis && detail.id===parcel.properties.id && detail.plot===parcel.properties.kide;
           console.log(JSON.stringify({state,stage:'plot-info',levels,plot:parcel.properties.kide,exactPlot,infoPresent:Boolean(detail.info)}));
           if(exactPlot) break;
