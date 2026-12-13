@@ -20,4 +20,4 @@ jobs:
         with:
           node-version: 24
       - name: Check public viewer connectivity and interface hints
-        run: node scripts/probe-state-map-sources.mjs Goa --goa-live
+        run: node scripts/probe-state-map-sources.mjs Assam

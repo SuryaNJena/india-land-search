@@ -56,6 +56,18 @@ async function probe([state,address]) {
     const endpointHints = ['ScalarDatahandler','getVVVVExtentGeoref','getVillageGeoJSon','getPlotInfo','masterdata/levelvalue','getPlotByPlotNo']
       .filter(keyword=>hints.toLowerCase().includes(keyword.toLowerCase()));
     console.log(JSON.stringify({state,status,login,selectors,scripts:scripts.map(url=>url.pathname).slice(0,20),endpointHints}));
+    if (state==='Assam' && status===200 && !login && client) {
+      const urls = [...client.matchAll(/https:\/\/[^"'`\s<>\\]{3,220}/g)].flatMap(match=>{
+        try {
+          const url=new URL(match[0]);
+          if (/(?:\.gov\.in|\.nic\.in)$/.test(url.hostname) &&
+              /(?:FeatureServer|MapServer|MapInfo|\/api\/|\/rest\/services)/i.test(url.pathname)) return [url.origin+url.pathname];
+        } catch {}
+        return [];
+      });
+      const paths=[...client.matchAll(/["'](\/(?:api|rest)\/[A-Za-z0-9_.\/-]{2,120})["']/g)].map(match=>match[1]);
+      console.log(JSON.stringify({state,stage:'public-interface-hints',officialServicePaths:[...new Set([...urls,...paths])].slice(0,25)}));
+    }
     if (state==='Goa' && status===200 && !login) {
       const menus = [...text.matchAll(/<select\b[^>]*\bid=["']level_\d+["'][^>]*>[\s\S]*?<\/select>/gi)]
         .slice(0,4).map(match=>match[0].replace(/\s+/g,' ').slice(0,750));

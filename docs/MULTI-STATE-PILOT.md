@@ -164,3 +164,22 @@ when investigating a candidate. A reachable landing page or recognizable
 client script is only initial evidence. Enable an API adapter after observing
 and verifying its location menus, actual village geometry, and exact plot
 lookups in representative villages.
+
+### Goa live vector pilot
+
+The public [Goa BhuNaksha viewer](https://bhunaksha.goa.gov.in/bhunaksha/)
+declares state code 30 and four location levels. `ScalarDatahandler` OP 2
+provides the cascading directory, and `getVVVVExtentGeoref` and
+`getVillageGeoJSon` provide native sheet geometry. The OP 5 plot response
+contains a `plots` array. The adapter preserves the trailing selection
+comma and accepts only a unique exact matching plot and village GIS code,
+with an explicit parcel ID when the map selection identifies it.
+
+The [live verification run](https://github.com/SuryaNJena/india-land-search/actions/runs/49090557691/job/151005849108)
+verified Aldona (Bardez, North Goa, 5,579 parcels) and Arossim (Mormugao,
+South Goa, 4,069 parcels), including exact parcel ID, village GIS code and
+nonempty Plot Info. A Margao sheet returned empty geometry; the app reports
+that no parcels were returned. The cadastral directory lists Kushavati
+district as well, which may differ from the dated reference district layer.
+Goa's government records portal is linked separately. The pilot has no
+holder-name index, verified village-reference crosswalk, or exact RoR URL.
