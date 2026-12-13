@@ -188,3 +188,16 @@ test('Maharashtra uses a bounded same-origin public session, nested hierarchy an
   const blocked=makeStateMapReader(async()=>new Response('',{status:302,headers:{location:'https://example.invalid/login'}}));
   await assert.rejects(()=>blocked({state:'Maharashtra',levels:[]}),{status:403});
 });
+
+test('Maharashtra rural GIS prefix and exact identity do not require an owner text field',async()=>{
+  const levels=['R','07','09','270700090076960000'],gis='RVM'+levels.slice(1).join('');
+  const read=makeStateMapReader(async(url,init)=>{
+    if(url.pathname==='/27/')return new Response('<html>Public viewer</html>');
+    assert.equal(Object.fromEntries(init.body).giscode,gis);
+    return Response.json({giscode:gis,plotno:'1',plotid:'rural-id',info:'',formatedArea:'1.23 ha'});
+  });
+  const detail=await read({state:'Maharashtra',levels,plot:'1',parcelId:'rural-id'});
+  assert.equal(detail.gis,gis);
+  assert.match(detail.info,/1.23 ha/);
+  assert.match(detail.info,/Owner details were not returned/);
+});
