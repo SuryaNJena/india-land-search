@@ -105,3 +105,10 @@ details. [GitHub Mermaid guide](https://docs.github.com/en/get-started/writing-o
 ## Adding or maintaining state sources
 
 Use the [state integration checklist](STATE-INTEGRATION-CHECKLIST.md). Declare official records/map links and location levels in `dist/state-sources.mjs`, render them in `dist/state-maps.mjs`, and implement only a verified fixed-host contract in `worker/odisha.mjs` under `POST /api/state-maps`. Preserve original location and GIS codes, reject mismatched parcel IDs, scope anonymous session cookies, and distinguish directory-only, Dag-list, raster and vector capabilities. [Multi-state contracts](MULTI-STATE-PILOT.md) describes the new paths. Default tests are offline. The optional `candidate-viewer-probe.yml` workflow checks public source shapes without logging owner text or session values.
+
+## Atlas integration
+
+See [the directory flow and live checks](ATLAS-DIRECTORY.md). Deploy the shared Worker on the OCI relay and Sites before using the new UI. The Pages app calls the existing routes. No migration or new secrets are required.
+
+- POST `/api/odisha/locations` with a three-part `location` returns the selected RI menu from the village postback. The worker stops before requesting tenant mode. Shorter paths return district, tehsil or village menus as before.
+- POST `/api/odisha/tenant-search` with a three-part `location` and either `names` for matches or a zero-based integer `page` for browsing. The latter returns `page`, `total`, up to 25 `entries` (tenant and usable khata), and `checkedAt`. The existing five-minute in-memory source cache and backoff apply. Responses are no-store. Exclude tenant pages from logs, SQLite, service worker caches and release artifacts.

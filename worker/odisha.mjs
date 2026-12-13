@@ -141,6 +141,12 @@ export function makeBhulekhReader(fetcher = fetch, delay = ms => new Promise(res
         current = await post(current,name,name,option.value);
       }
       requireActive(current);
+      if (directory) {
+        // The village postback supplies the RI. Do not request tenants for navigation.
+        const ri=current.form.selects.get(prefix+'ddlRI')?.filter(item=>/^0*[1-9]\d{0,2}$/.test(item.value.trim()))??[];
+        return {level:'ri',options:ri.filter(item=>item.selected || ri.length===1)
+          .map(item=>({code:String(Number(item.value)),label:item.label}))};
+      }
       current = await post(current,prefix+'rbtnRORSearchtype$2',prefix+'rbtnRORSearchtype','Tenant');
       requireActive(current);
       const options = current.form.selects.get(prefix+'ddlBindData');
@@ -885,7 +891,7 @@ export function makeLandReviewWorker({assets,readStateMap=makeStateMapReader(),m
       return mapMetadata('location/'+location,()=>readMapLocations(location?location.split('-'):[]),cors);
     }
     const parts = typeof input?.location==='string' && input.location ? input.location.split('-') : [];
-    if ((map ? parts.length!==4 : directory ? parts.length>2 : parts.length!==3) || parts.some(part=>!/^[1-9]\d{0,5}$/.test(part))) {
+    if ((map ? parts.length!==4 : directory ? parts.length>3 : parts.length!==3) || parts.some(part=>!/^[1-9]\d{0,5}$/.test(part))) {
       return json(400,{error:'Choose the district, tehsil and village from Bhulekh.'});
     }
     const [districtCode,tehsilCode,villageCode,riCode] = parts;
@@ -1025,7 +1031,11 @@ export function makeLandReviewWorker({assets,readStateMap=makeStateMapReader(),m
       return json(200,data);
     }
     const names=input?.names;
-    if (!directory && (!Array.isArray(names) || !names.length || names.length>nameLimit || !names.every(x=>typeof x==='string' && x.trim() && x.length<=140))) {
+    const browse=!directory && Object.hasOwn(input,'page');
+    if (browse && (names!==undefined || !Number.isSafeInteger(input.page) || input.page<0 || input.page>9999)) {
+      return json(400,{error:'Choose one village and a valid tenant page.'});
+    }
+    if (!directory && !browse && (!Array.isArray(names) || !names.length || names.length>nameLimit || !names.every(x=>typeof x==='string' && x.trim() && x.length<=140))) {
       return json(400,{error:`Search up to ${nameLimit} spellings of 140 characters each.`});
     }
     try {
@@ -1047,6 +1057,13 @@ export function makeLandReviewWorker({assets,readStateMap=makeStateMapReader(),m
         }
       }
       if (directory) return json(200,{level:data.level,options:data.options});
+      if (browse) {
+        const start=input.page*25;
+        const entries=data.tenants.slice(start,start+25).map(({name,khata})=>({
+          tenant:name,khata:officialRoR(location,khata,'front')?khata:''
+        }));
+        return json(200,{page:input.page,total:data.tenants.length,entries,checkedAt:new Date(data.at).toISOString()});
+      }
       const matches=matchRows(data.tenants.map(({name})=>({status:'Retrieved',info:name})),{names});
       const hits=matches.flatMap((match,i)=>{
         if (!match.fullSelected) return [];

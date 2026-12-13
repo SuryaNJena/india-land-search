@@ -5,9 +5,12 @@ import {portals} from './portals.mjs';
 import {mountVillageFinder} from './village-finder.mjs';
 import {placeKey,selectedPlaces} from './shared-villages.mjs';
 import {geographyFor} from './state-geography.mjs';
-import {matchOfficialLocation,officialVillagePath,suggestOfficialLocations} from './state-map-location.mjs';
+import {findChildBranch,matchOfficialLocation,officialVillagePath,suggestOfficialLocations} from './state-map-location.mjs';
 import {mountLocationAtlas} from './location-atlas.mjs';
 import {stateSources,stateSourcePath} from './state-sources.mjs';
+
+// Only keep public directory paths in this tab. Recheck every code on remount.
+const recentPaths=new Map();
 
 export function statePortalLinks(state,tag) {
   if (!Object.hasOwn(stateSources,state)) return '';
@@ -32,7 +35,7 @@ function upRaster({gis,crs,bbox,width,height},id) {
   return url.href;
 }
 
-export function mountStateMaps(root,{escape,tag,initialState,mode,onState}) {
+export function mountStateMaps(root,{escape,tag,initialState,mode,onState,embedded=false,selection}) {
   const get=selector=>root.querySelector(selector);
   let active,map,view,hits,selected,loadRequest,plotRequest;
   const panel=root;
@@ -48,7 +51,7 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState}) {
       <p class="actions">${links}</p>
       ${source?.modern?'<p>'+escape(source.reason)+'</p>':''}
       <label class="label active-village" data-active-village hidden>Active village<select></select></label>
-      ${geography?.catalog?'<details class="live-location" data-state-villages></details>':''}`+(live?`
+      ${geography?.catalog&&!embedded?'<details class="live-location" data-state-villages></details>':''}`+(live?`
       <details class="live-location" data-state-location><summary>Official location</summary>
         <div data-state-levels class="toolbar"></div>
         <div class="actions" data-state-location-suggestions></div>
@@ -73,20 +76,20 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState}) {
         </div>
         <section class="bhu-plot-info" data-state-plot role="status" hidden></section>
       </div>`:`<p>${escape(source?.reason||(portal?.map?'Use the official links to view available maps and records.':'Use the official state service for available records and land services.'))}</p>`)+
-      (mode==='maps'&&geography?'<details class="live-location" data-state-reference><summary>Reference atlas</summary><div data-state-atlas></div></details>':'');
+      (mode==='maps'&&!embedded&&geography?'<details class="live-location" data-state-reference><summary>Reference atlas</summary><div data-state-atlas></div></details>':'');
     const chosenPlaces=()=>selectedPlaces().filter(candidate=>candidate.state===state);
-    let place=chosenPlaces().at(-1), changeVillage, finder;
+    let place=selection??chosenPlaces().at(-1), changeVillage, finder;
     const activeVillage=get('[data-active-village]');
     const activePicker=activeVillage.querySelector('select');
     const atlasRoot=get('[data-state-atlas]'), finderRoot=get('[data-state-villages]');
-    const atlas=atlasRoot?mountLocationAtlas(atlasRoot,{onChoose:chosen=>finder?.select(chosen),onState}):null;
+    const atlas=atlasRoot?mountLocationAtlas(atlasRoot,{onChoose:chosen=>finder?.select(chosen),onState,onDistrict:chosen=>{finder?.cancel();showActivePlace(chosen);}}):null;
     function showActivePlace(candidate) {
       place=candidate;
       const choices=chosenPlaces();
       activeVillage.hidden=choices.length<2;
       activePicker.replaceChildren(...choices.map(item=>new Option([item.village,item.tehsil,item.district].filter(Boolean).join(' · '),placeKey(item))));
-      if (place) activePicker.value=placeKey(place);
-      atlas?.show(place?[place]:[],state);
+      activePicker.value=place?.village?placeKey(place):'';
+      if(!place || place.village)atlas?.show(place?[place]:[],state);
       changeVillage?.();
     }
     activePicker.onchange=()=>showActivePlace(chosenPlaces().find(item=>placeKey(item)===activePicker.value));
@@ -100,6 +103,14 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState}) {
     }
     const reference=get('[data-state-reference]');
     if (reference) {
+      // Keep the atlas beside the finder, ahead of the official sheet on narrow screens.
+      if(finderRoot){
+        const explorer=document.createElement('div'),side=document.createElement('div');
+        explorer.className='panorama-explorer state-explorer';
+        activeVillage.before(explorer);
+        side.append(finderRoot,activeVillage);
+        explorer.append(reference,side);
+      }else activeVillage.before(reference);
       reference.open=!place;
       reference.ontoggle=()=>{if(reference.open)atlas.show(place?[place]:[],state);};
     }
@@ -122,6 +133,16 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState}) {
     const suggestions=get('[data-state-location-suggestions]');
     const retry=get('[data-state-retry]');
     const menus=new Map();
+    const readMenu=async(path,controller)=>{
+      const key=path.join(',');
+      if(!menus.has(key)){
+        const {options}=await requestStateMap({state,levels:path},controller.signal);
+        controller.signal.throwIfAborted();
+        menus.set(key,options);
+      }
+      return menus.get(key);
+    };
+    const pathKey=()=>state+'/'+(place?.village?placeKey(place):place?.district||'');
     let followPlace=true;
     changeVillage=()=>{
       followPlace=true;
@@ -166,35 +187,60 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState}) {
       suggestions.replaceChildren();
       retry.onclick=()=>next(index);
       load.hidden=index!==selectors.length;
+      status.textContent='';
       if (index===selectors.length) {
-        status.textContent='';
+        recentPaths.set(pathKey(),levels.slice());
         if (mode==='maps') await load.onclick();
         return;
       }
       status.textContent='Loading official locations…';
       try {
-        const key=levels.join(',');
-        const options=menus.get(key)??(await requestStateMap({state,levels},controller.signal)).options;
+        const options=await readMenu(levels,controller);
         if (!isCurrent(controller)) return;
-        menus.set(key,options);
         const select=selectors[index];
         select.replaceChildren(new Option('Choose '+source.levels[index].toLowerCase(),''),...options.map(item=>new Option(item.label,item.code)));
         select.parentElement.hidden=false;
         status.textContent=options.length?'':'The official source lists no locations here.';
         const label=source.levels[index];
         const name=label==='District'?place?.district:
-          ['Tehsil','Taluka','Subdivision','Circle'].includes(label)?place?.tehsil:
+          ['Tehsil','Taluka','Circle'].includes(label)?place?.tehsil:
           ['Mauza','Village'].includes(label)?place?.village:'';
-        const matched=followPlace?matchOfficialLocation(options,officialVillagePath(place)[index],name):undefined;
+        const review=[];
+        const previous=recentPaths.get(pathKey());
+        const code=previous && levels.every((part,i)=>previous[i]===part)?previous[index]:officialVillagePath(place)[index];
+        let matched=followPlace?matchOfficialLocation(options,code,name):undefined;
+        if(followPlace && place?.village && !matched && !code){
+          if(label==='Subdivision' || label==='Revenue circle'){
+            // The survey outline omits this parent. Inspect only the current bounded branch.
+            const child=label==='Subdivision'?place.tehsil:place.village;
+            status.textContent='Checking official '+label.toLowerCase()+' choices…';
+            matched=await findChildBranch(options,child,parent=>readMenu([...levels,parent],controller),controller.signal,undefined,review);
+            if(!isCurrent(controller))return;
+          }else if(state==='Uttar Pradesh' && label==='Village'){
+            // Match the census village identifier only inside the selected district and tehsil.
+            matched=matchOfficialLocation(options,place.id);
+          }else if(state==='Uttar Pradesh' && label==='Tehsil'){
+            if(place.tehsil===place.district){
+              const district=selectors[0].selectedOptions[0]?.textContent;
+              matched=matchOfficialLocation(options,undefined,district);
+            }
+            if(!matched && /^\d{6}$/.test(place.id)){
+              status.textContent='Checking the village code in this district…';
+              matched=await findChildBranch(options,place.village,parent=>readMenu([...levels,parent],controller),controller.signal,place.id);
+              if(!isCurrent(controller))return;
+            }
+          }
+        }
+        if(options.length===1 && ['Survey type','Map instance','Sheet'].includes(label) && place?.village)matched=options[0];
         if (matched) {
           select.value=matched.code;
           levels.push(select.value);
           await next(index+1);
         } else {
           locationDetails.open=true;
-          if (place && options.length) {
-            status.textContent='Confirm the official '+label.toLowerCase()+' for '+place.village+'.';
-            for(const candidate of suggestOfficialLocations(options,name)) {
+          if (place && options.length && (place.village || label==='District')) {
+            status.textContent='Confirm the official '+label.toLowerCase()+' for '+(place.village||place.district)+'.';
+            for(const candidate of review.length?review.slice(0,5):suggestOfficialLocations(options,name)) {
               const button=document.createElement('button');
               button.type='button';button.className='button secondary';
               button.textContent='Use '+candidate.label;
@@ -208,7 +254,8 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState}) {
       }
     }
     selectors.forEach((select,i)=>select.onchange=()=>{
-      followPlace=false;
+      recentPaths.delete(pathKey());
+      followPlace=['Category','Survey type','Map instance','Subdivision','Revenue circle','Tehsil','Circle','Taluka'].includes(source.levels[i]);
       levels.length=i;
       if (select.value) {levels.push(select.value);next(i+1);}
       else next(i);

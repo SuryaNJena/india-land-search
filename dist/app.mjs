@@ -193,7 +193,7 @@ function mountOfficialLookup(mode) {
     if (root.hidden) mountStateMaps(other,{escape,tag,initialState:officialState,mode,onState:state=>{
       if (state && state!==picker.value) {picker.value=state;mount();}
     }});
-    else mountOdishaLookup(root,mode,{escape,tag,onSave:saveLookup,onRevenue:openRevenue,initial:officialState===initialState?initial:undefined});
+    else mountOdishaLookup(root,mode,{escape,tag,onState:state=>{if(state && state!==picker.value){picker.value=state;mount();}},onSave:saveLookup,onRevenue:openRevenue,initial:officialState===initialState?initial:undefined});
   };
   picker.onchange=mount;
   mount();

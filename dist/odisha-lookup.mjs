@@ -1,4 +1,4 @@
-import {selectedPlaces as allSelectedPlaces,mapTerms,lookupPlace,resolveRI,rememberPlace,placeKey} from './shared-villages.mjs';
+import {selectedPlaces as allSelectedPlaces,mapTerms,lookupPlace,resolveRI,rememberPlace,placeKey,verifiedReference,odishaDistrictCode} from './shared-villages.mjs';
 import {mountVillageFinder} from './village-finder.mjs';
 import {mountLocationAtlas} from './location-atlas.mjs';
 import {runtime} from './runtime.mjs';
@@ -68,7 +68,7 @@ function pause(signal) {
 
 const selectedPlaces=()=>allSelectedPlaces().filter(place=>place.state==='Odisha');
 
-export function mountOdishaLookup(root,mode,{escape,tag,onSave,onRevenue,initial}={}) {
+export function mountOdishaLookup(root,mode,{escape,tag,onSave,onRevenue,initial,onState,embedded=false,selection}={}) {
   const config=modes[mode], isMap=mode==='maps', isPlot=mode==='plots', needsRI=mode!=='ror';
   const fields=locationFields.filter(({code})=>needsRI || code!=='riCode');
   const fieldMarkup=fields.map(({code,label},index)=>
@@ -83,7 +83,7 @@ export function mountOdishaLookup(root,mode,{escape,tag,onSave,onRevenue,initial
     ? '<label class="label">Plot number<input name="number" maxlength="64" required></label>'
     : needsRI?'':'<label class="label">Khata number<input name="khata" maxlength="64" required></label>';
   root.innerHTML='<div class="card-head"><h2>'+config.title+'</h2></div>'+
-    '<div class="panorama-explorer">'+(isMap?'<div data-location-atlas></div>':'')+'<div><details open data-shared-picker></details><label class="label" data-active-place hidden>Active village<select></select></label></div></div>'+
+    '<div class="panorama-explorer">'+(isMap&&!embedded?'<div data-location-atlas></div>':'')+'<div><details open data-shared-picker></details><label class="label" data-active-place hidden>Active village<select></select></label></div></div>'+
     '<form data-odisha-lookup novalidate><details data-alternate><summary>Browse official directory</summary><div class="search-fields">'+fieldMarkup+'</div>'+
 
     '<details class="live-location" data-manual-codes><summary>Enter official location codes</summary><div class="search-fields">'+manualMarkup+'</div></details>'+
@@ -105,7 +105,19 @@ export function mountOdishaLookup(root,mode,{escape,tag,onSave,onRevenue,initial
   const value=key=>form.elements.namedItem(key)?.value??'';
   const directMap=get('[data-direct-map]');
   let chosen={}, rows=[], locationRequest, lookupRequest;
-  const atlas=isMap?mountLocationAtlas(get('[data-location-atlas]'),{onChoose:p=>finder.select(p)}):undefined;
+  const atlas=isMap&&!embedded?mountLocationAtlas(get('[data-location-atlas]'),{
+    onChoose:p=>finder.select(p),onState,onDistrict:place=>{finder.cancel();void useShared(place);}
+  }):undefined;
+  get('[data-shared-picker]').hidden=embedded;
+  const menus=new Map();
+  async function mapMenu(key,signal){
+    if(!menus.has(key)){
+      const {options}=await postOdisha('map-locations',{location:key},signal);
+      signal.throwIfAborted();
+      menus.set(key,options);
+    }
+    return menus.get(key);
+  }
   const clear=()=>{
     lookupRequest?.abort();
     lookupRequest=undefined;
@@ -149,26 +161,41 @@ export function mountOdishaLookup(root,mode,{escape,tag,onSave,onRevenue,initial
     try {
       const key=parts.join('-');
       const options=needsRI
-        ? (await postOdisha('map-locations',{location:key},abort.signal)).options
+        ? await mapMenu(key,abort.signal)
         : await loadBhulekhLocations(key,abort.signal);
       if (abort.signal.aborted || !isMounted()) return;
       if (!Array.isArray(options)) throw Error('The portal did not return a location list.');
       const choices=options.map(({code,label})=>({value:code,label}));
-      if (selection?.[code] && !choices.some(choice=>String(choice.value)===selection[code])) {
-        choices.push({value:selection[code],label:selection[name]||label+' '+selection[code]});
-      }
       setOptions(field(code),label,choices);
-      if (selection?.[code]) field(code).value=selection[code];
+      if (selection?.[code]) {
+        field(code).value=selection[code];
+        if(!field(code).value){
+          // Keep earlier parents, but discard codes that failed verification.
+          chosen=Object.fromEntries(fields.slice(0,index).flatMap(item=>[
+            [item.code,field(item.code).value],[item.name,field(item.code).selectedOptions[0].textContent]
+          ]));
+          fill(chosen);
+          get('[data-alternate]').open=true;
+          locationStatus.textContent='The official directory no longer lists this '+label.toLowerCase()+'. Choose a current entry.';
+          return;
+        }
+      }
       locationStatus.textContent=choices.length?'':'The portal has no '+label.toLowerCase()+' entries for this selection.';
-      if (selection && field(code).value && index+1<fields.length) void officialOptions(index+1,selection);
+      if(selection && field(code).value){
+        if(index+1<fields.length)return officialOptions(index+1,selection);
+        locationStatus.textContent='Selected '+fields.map(item=>field(item.code).selectedOptions[0].textContent).join(' / ')+'.';
+        if(isMap && !directMap?.checked)form.requestSubmit();
+      }
     } catch(error) {
       if (abort.signal.aborted || !isMounted()) return;
       locationStatus.textContent=error.message+' You can enter official codes below.';
+      get('[data-alternate]').open=true;
       get('[data-manual-codes]').open=true;
     }
   }
 
   function update(index) {
+    resolving?.abort();finder.cancel();
     clear();
     locationRequest?.abort();
     locationStatus.textContent='';
@@ -202,7 +229,7 @@ export function mountOdishaLookup(root,mode,{escape,tag,onSave,onRevenue,initial
   }
 
   fields.forEach(({code},index)=>field(code).onchange=()=>update(index));
-  for (const {code} of fields) manual(code).oninput=()=>clear();
+  for (const {code} of fields) manual(code).oninput=()=>{resolving?.abort();locationRequest?.abort();finder.cancel();clear();};
   for (const input of form.querySelectorAll('[name]')) input.addEventListener('input',clear);
   if (directMap) directMap.onchange=()=>{
     clear();
@@ -466,45 +493,83 @@ export function mountOdishaLookup(root,mode,{escape,tag,onSave,onRevenue,initial
     } catch(error) {status.textContent=error.message;}
   }
 
+  function fillStatic(place){
+    for(const [index,{code,name}] of fields.entries()){
+      const select=field(code);
+      select.value=code==='villageCode'?place.id:place[name]??'';
+      if(index+1<fields.length)staticOptions(index+1);
+    }
+  }
   let resolving;
   const active=get('[data-active-place]'), activeSelect=active.querySelector('select');
   async function useShared(place){
     resolving?.abort();const controller=new AbortController();resolving=controller;
-    clear();chosen={};fill();
+    locationRequest?.abort();
+    clear();chosen={};fill();locationStatus.textContent='';
+    if(runtime.hosted)for(const item of fields)setOptions(field(item.code),item.label,[]);
+    place=verifiedReference(place);
     const choices=selectedPlaces();active.hidden=choices.length<2;
     activeSelect.replaceChildren(...choices.map(p=>new Option(p.village+' · '+p.tehsil,placeKey(p))));
-    atlas?.show(choices,'Odisha');
-    if(!place)return;
-    activeSelect.value=placeKey(place);
+    if(!place || place.village)atlas?.show(choices,'Odisha');
+    if(!place){if(runtime.hosted)void officialOptions(0);return;}
+    activeSelect.value=place.village?placeKey(place):'';
+    if(!runtime.hosted && rows.length)fillStatic(place);
+    if(!place.village || !place.portalCode){
+      get('[data-alternate]').open=true;
+      const districtCode=odishaDistrictCode(place.district);
+      if(runtime.hosted){
+        chosen={districtCode,district:place.district};
+        fill(chosen);
+        void officialOptions(0,{districtCode});
+      }
+      else if(rows.length){field('districtCode').value=place.district;update(0);}
+      return;
+    }
     try{
       if(needsRI && runtime.hosted && place.portalCode && !place.riCode){
         locationStatus.textContent='Finding the revenue circle…';
-        place=await resolveRI(place,async(key,signal)=>(await postOdisha('map-locations',{location:key},signal)).options,controller.signal)??place;
+        place=await resolveRI(place,mapMenu,controller.signal,loadBhulekhLocations)??place;
         if(controller.signal.aborted || !isMounted())return;
         if(place.riCode)rememberPlace(place);
       }
       chosen=lookupPlace(place)??{};
       fill(chosen);
+      if(runtime.hosted){
+        if(needsRI && !chosen.riCode)get('[data-alternate]').open=true;
+        await officialOptions(0,chosen);
+        return;
+      }
       locationStatus.textContent=chosen.villageCode&&(!needsRI||chosen.riCode)?'Selected '+place.village+'.':'Official location unresolved. Browse the directory or select another village.';
-    }catch(error){if(!controller.signal.aborted)locationStatus.textContent=error.message;}
+    }catch(error){if(!controller.signal.aborted && isMounted()){
+      get('[data-alternate]').open=true;
+      locationStatus.textContent=error.message;
+      const partial=lookupPlace(place);
+      if(partial && error.status!==429)void officialOptions(0,{...partial,riCode:undefined});
+      else get('[data-manual-codes]').open=true;
+    }}
   }
   activeSelect.onchange=()=>void useShared(selectedPlaces().find(p=>placeKey(p)===activeSelect.value));
   const finder=mountVillageFinder(get('[data-shared-picker]'),escape,(place,all)=>void useShared(place??all.at(-1)),undefined,{onFilter:rows=>atlas?.show(rows.length?rows:selectedPlaces(),'Odisha')});
   finder('Odisha');
-  if (!initial?.place)void useShared(selectedPlaces().at(-1));
+  const shared=selection??selectedPlaces().at(-1);
+  if (!initial?.place && runtime.hosted){
+    if(shared?.village && !shared.portalCode && !embedded)void finder.select(shared);
+    else void useShared(shared);
+  } else if(!initial?.place)void useShared(shared);
   else void atlas?.show([initial.place],'Odisha');
   if (runtime.hosted) {
     if (initial?.place) {
       const district=fields[0];
       setOptions(field(district.code),district.label,[{label:chosen.district,value:chosen.districtCode}]);
       field(district.code).value=chosen.districtCode;
-    } else void officialOptions(0);
+    }
   } else {
     locationStatus.textContent='Loading Odisha districts…';
     void localVillages().then(list=>{
       if (!isMounted()) return;
       rows=list;
       staticOptions(0);
+      if(shared?.village && !initial?.place)fillStatic(verifiedReference(shared));
       locationStatus.textContent='';
     }).catch(error=>{
       if (!isMounted()) return;

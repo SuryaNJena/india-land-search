@@ -1,4 +1,5 @@
-import {statePortalLinks} from './state-maps.mjs';
+import {mountOdishaLookup} from './odisha-lookup.mjs';
+import {mountStateMaps,statePortalLinks} from './state-maps.mjs';
 import {stateSources} from './state-sources.mjs';
 import {countObservedNames,liveNameLimit,parcelKey} from './core.mjs';
 import {drawMap} from './maps.mjs';
@@ -6,7 +7,7 @@ import {portals} from './portals.mjs';
 import {statePaths} from './india-states.mjs';
 import {criteriaFrom, findRecords, locationFields, searchIndex} from './search.mjs';
 import {mountNameReview,getNameApproval,saveNameApproval} from './name-review.mjs';
-import {mountOdishaScope} from './odisha-scope.mjs';
+import {mountOdishaScope,mountTenantBrowser} from './odisha-scope.mjs';
 import {loadBhulekhLocations,requestBhulekh,walkBhulekhVillages} from './odisha-live-search.mjs';
 import {mountLiveOdishaMap} from './live-odisha-map.mjs';
 import {mountVillageFinder} from './village-finder.mjs';
@@ -62,6 +63,8 @@ export function renderHomeSearch(root, {workspace, escape, tag, openPlot, openMa
   root.innerHTML = `<nav id="home-pivots" aria-label="Search approach"><button type="button" data-home-mode="village" aria-pressed="true">Find villages</button><button type="button" data-home-mode="family" aria-pressed="false">Start with a name</button></nav>
     <div class="card-head"><div><h2>Search names in land records</h2><p>Choose a state and enter a surname or full name. Add a district, tehsil, RI, or village if you know it.</p></div></div>
     <div class="panorama-explorer"><div id="home-atlas" ${workspace?.demo?'hidden':''}></div><details open class="live-location" id="village-finder"></details></div>
+    <details id="home-directory" class="live-location" hidden><summary></summary><div data-home-official></div></details>
+    <div id="home-tenants" hidden></div>
     <form id="home-search-form" novalidate>
       <div class="search-fields">
         <label class="label">State or union territory<select name="state" required><option value="">Choose a state</option>${portals.map(p => `<option>${escape(p.name)}</option>`).join('')}</select></label>
@@ -96,17 +99,59 @@ export function renderHomeSearch(root, {workspace, escape, tag, openPlot, openMa
     workspace ? (state,names)=>countObservedNames(index.filter(entry=>entry.state===state).map(entry=>workspace.rows[entry.index]),names) : undefined);
   const odisha = runtime.hosted && !workspace?.demo ? mountOdishaScope(scopeElement,escape,()=>{
     clearResults();refreshVillageFinder.chips();atlas?.show(chosen(),criteria.state);
+    selectedVillage=chosen().at(-1);
+    refreshDirectory(selectedVillage);
   }) : null;
   const atlas=workspace?.demo?null:mountLocationAtlas(root.querySelector('#home-atlas'),{
-    onChoose:place=>refreshVillageFinder.select(place),onState:selectState
+    onChoose:place=>refreshVillageFinder.select(place),onState:selectState,
+    onDistrict:district=>{
+      refreshVillageFinder.cancel();clearResults();selectedVillage=undefined;
+      for(const field of locationFields)criteria[field]=district[field]??'';
+      loadFields();saveSearch();
+      refreshDirectory(district);
+    }
   });
   const chosen=()=>workspace?.demo?[]:selectedPlaces().filter(p=>!criteria.state||p.state===criteria.state);
+  const directory=root.querySelector('#home-directory');
+  const tenants=root.querySelector('#home-tenants');
+  function refreshDirectory(place){
+    const state=criteria.state, source=stateSources[state];
+    const live=runtime.hosted && !workspace?.demo;
+    const od=state==='Odisha';
+    if(od && odisha){
+      const resolved=!place?.village || place.portalCode;
+      odisha.prefill(resolved?place:undefined);
+    }
+    tenants.hidden=!live || !od || !chosen().some(item=>item.portalCode);
+    tenants.replaceChildren();
+    if(!tenants.hidden)mountTenantBrowser(tenants,chosen().filter(item=>item.portalCode));
+    directory.hidden=!live || !(od || source?.levels);
+    directory.open=false;
+    const box=directory.querySelector('[data-home-official]');
+    box.replaceChildren();
+    directory.ontoggle=null;
+    if(directory.hidden)return;
+    directory.querySelector('summary').textContent=(source?.listOnly?'Official Dag list':'Cadastral map')+' · '+(place?.village || place?.district || state);
+    const open=()=>{
+      if(!directory.open || box.childElementCount || !box.isConnected)return;
+      const panel=document.createElement('section');
+      box.append(panel);
+      const common={escape,tag,embedded:true,selection:place};
+      if(od)mountOdishaLookup(panel,'maps',{...common,onSave,onRevenue});
+      else mountStateMaps(panel,{...common,mode:'maps',initialState:state});
+    };
+    directory.ontoggle=open;
+    if(place && (!od || !place.village || place.portalCode)){
+      directory.open=true;open();
+    }
+  }
   const applyVillage=(place,all)=>{
     if(place)selectState(place.state);
     clearResults();
     selectedVillage=place??all.at(-1);
     for (const field of locationFields) criteria[field]=selectedVillage?.[field]??'';
     loadFields();saveSearch();refreshScope();atlas?.show(all,criteria.state);
+    refreshDirectory(selectedVillage);
     feedback.textContent=all.length?all.map(p=>p.village).join(', ')+' selected.':'';
   };
   const refreshVillageFinder=mountVillageFinder(root.querySelector('#village-finder'),escape,applyVillage,
@@ -380,6 +425,7 @@ export function renderHomeSearch(root, {workspace, escape, tag, openPlot, openMa
     atlas?.show(chosen(),state);
     submitted = false;
     loadFields(); review.update(criteria.state,criteria.names); refreshScope(); showResults();
+    refreshDirectory(chosen().at(-1));
   }
 
   function showMaps() {
@@ -444,6 +490,10 @@ export function renderHomeSearch(root, {workspace, escape, tag, openPlot, openMa
     if (!criteria.state) {
       feedback.textContent='Choose a state or union territory.';
       control('state').focus(); return;
+    }
+    if(criteria.state==='Odisha' && !directory.hidden){
+      directory.open=false;
+      directory.querySelector('[data-home-official]').replaceChildren();
     }
     const names=review.names();
     if (!names.length) {
@@ -517,4 +567,8 @@ export function renderHomeSearch(root, {workspace, escape, tag, openPlot, openMa
   indexButton.onclick=()=>startSearch(false,true);
   mapPicker.ontoggle = showMaps;
   refreshScope(); showResults();
+  const previous=chosen().at(-1);
+  if(odisha && criteria.state==='Odisha' && previous && !previous.portalCode){
+    void refreshVillageFinder.select(previous);
+  }else refreshDirectory(previous);
 }

@@ -1,0 +1,66 @@
+# From a map boundary to an official record
+
+## CP1 · Explain
+
+A district click changed only the atlas. Selecting a village then passed a survey
+subdistrict straight to the revenue directory. For example, the Kendrapara
+boundary for Kapaleswar says “Kendrapara Sadar”. The corresponding LGD entry
+396406 says “Kendrapara”. Other villages share this name. Even a successful
+lookup could leave the visible selectors empty while filling manual codes.
+
+Use the [Local Government Directory](https://lgd.gov.in/) and
+[Survey of India reference geography](https://nwdp.nwic.gov.in/dataset/village-boundary)
+for discovery. Keep portal identifiers separate. Check each choice in its
+parent menu, show close spellings for review and clear downstream selections
+on navigation. A district alone cannot identify a village.
+
+On 14 December 2026 the public [Bhulekh](https://bhulekh.ori.nic.in/)
+directory returned district 19, tahasil 3 and village 79 for this Kapaleswar.
+[BhuNaksha](https://bhunakshaodisha.nic.in/) confirmed village 79 under RI 8
+(Garapur). Apply this mapping only to the matching reference locality.
+
+Home and Village Maps should expose the same live parcel services. Assam
+offers a Dag list. Portal-only regions retain the official handoff. Odisha's
+[tenant selector](https://bhulekh.ori.nic.in/Bhulekh%20Portal%20User%20Manual.pdf)
+can support explicit, single-village browsing without storing a public index.
+
+## CP2 · Diagram
+
+```mermaid
+flowchart TD
+  A[Atlas district or village search] --> B[State and district scope]
+  B --> C[Reference ID and locality aliases]
+  C --> D[Official parent menu]
+  D --> E{Unique confirmed choice?}
+  E -->|Yes| F[Fill visible field]
+  E -->|Uncertain| G[Review suggestions or browse]
+  G --> F
+  F -->|Next level| D
+  F -->|Complete| H[State parcel viewer or official handoff]
+  F -->|Odisha and explicit request| I[One page of tenant entries]
+```
+
+Each selection cancels obsolete work. Location metadata can be reused.
+Tenant pages stay out of durable caches and the public build.
+
+## Resolution rules
+
+The atlas notifies the official form on district polygon clicks and dropdown changes. Odisha uses district aliases, a district-scoped LGD join, local spellings, the revenue hierarchy and an RI hint from the Bhulekh village postback. The hint must list the village in BhuNaksha. Without a hint, inspect at most 24 circles. Existing verified mappings still pass through visible menu checks. A saved code missing from a menu requires a new selection.
+
+For other live directories keep codes as strings. Check a remembered path against the current menus. For a missing intermediate level, inspect at most 12 branches within the current parent and require a single result. In Bihar a circle can identify the subdivision. In Chhattisgarh a village can identify its revenue circle. UP village codes can disambiguate a tehsil. Keep similar spellings as suggestions. Review ambiguous locations, survey types and categories before proceeding.
+
+## Live sample checks · 14 December 2026
+
+The OCI API returned the following samples. Counts describe a single response and may change. The browser regression uses synthetic data separately.
+
+| State | Sample | Result |
+| --- | --- | --- |
+| Odisha | Kapaleswar, Kendrapara | Three sheets, 1,774 features on 01. The village postback returned RI 8 before tenant mode. |
+| Chhattisgarh | Tangarghat | 1,365 features |
+| Bihar | Ajitnagar, Narpatganj, special survey | 114 features |
+| Uttar Pradesh | Agra district, village 124649 | Extent and HTTP 200 PNG (163,123 bytes) for 14600766124649 |
+| Goa | Bardez, village 40113000 | 5,579 features |
+| Maharashtra | Rural, 07 / 09 / 270700090076960000 | 26 features |
+| Assam | Dhubri, 020101010810001 | 761 Dags, no parcel geometry |
+
+These checks do not certify statewide availability. Government menus, spellings and administrative units can change. A district selection never determines a unique village by itself.
