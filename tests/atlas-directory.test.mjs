@@ -3,7 +3,7 @@ import test from 'node:test';
 import {createRequire} from 'node:module';
 import {resolveVillage,resolveRI} from '../dist/shared-villages.mjs';
 import {officialVillagePath,findChildBranch} from '../dist/state-map-location.mjs';
-import {makeLandReviewWorker} from '../worker/odisha.mjs';
+import {makeBhulekhReader,makeLandReviewWorker} from '../worker/odisha.mjs';
 
 globalThis.Sanscript=createRequire(import.meta.url)('../dist/vendor/sanscript.js');
 const kap={state:'Odisha',id:'396406',district:'Kendrapara',tehsil:'Kendrapara Sadar',village:'Kapaleswar'};
@@ -56,4 +56,26 @@ test('tenant browsing is explicit, bounded, no-store and separate from directory
   assert.equal(first.entries.length,25);
   assert.deepEqual(first.entries[0],{tenant:'Sample 0',khata:'1'});
   assert.equal((await (await post('tenant-search',{page:1})).json()).entries.length,2);
+});
+
+test('Bhulekh RI lookup stops at the village postback before tenant mode',async()=>{
+  const events=[];
+  const menus=[['ddlDistrict','19'],['ddlTahsil','3'],['ddlVillage','79'],['ddlRI','08']];
+  const read=makeBhulekhReader(async(_,request)=>{
+    const [field,code]=menus[events.length];
+    events.push(new URLSearchParams(request.body).get('__EVENTTARGET')?.split('$').at(-1));
+    return new Response('<input type="hidden" name="__VIEWSTATE" value="test">'+
+      '<select name="ctl00$ContentPlaceHolder1$'+field+'"><option selected value="'+code+'">Sample</option></select>');
+  },async()=>{});
+  const result=await read({districtCode:'19',tehsilCode:'3',villageCode:'79'},{directory:true});
+  assert.deepEqual(result,{level:'ri',options:[{code:'8',label:'Sample'}]});
+  assert.deepEqual(events,[undefined,'ddlDistrict','ddlTahsil','ddlVillage']);
+});
+
+test('a similar child proposes its parent without selecting a local-script guess',async()=>{
+  const review=[];
+  const match=await findChildBranch([{code:'04',label:'North'}],'Tangerghat',
+    async()=>[{code:'289',label:'टांगरघाट'}],undefined,undefined,review);
+  assert.equal(match,undefined);
+  assert.deepEqual(review,[{code:'04',label:'North · टांगरघाट'}]);
 });

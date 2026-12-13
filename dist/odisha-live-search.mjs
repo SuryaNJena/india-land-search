@@ -22,7 +22,16 @@ export async function requestBhulekh(path, input, signal) {
   throw error;
 }
 
-export async function loadBhulekhLocations(location, signal) {
+// Bhulekh allows one active lookup per relay. The record and map panels
+// can need different parts of the same hierarchy after a single click.
+let directoryQueue=Promise.resolve();
+export function loadBhulekhLocations(location,signal){
+  const request=directoryQueue.then(()=>readLocation(location,signal));
+  directoryQueue=request.catch(()=>{});
+  return request;
+}
+async function readLocation(location,signal){
+  signal?.throwIfAborted();
   let entry=directory.get(location);
   if (!entry || Date.now()-entry.at>3600000) {
     const {options}=await requestBhulekh('locations',{location},signal);

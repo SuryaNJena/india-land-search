@@ -216,3 +216,20 @@ dialog[open]::backdrop{opacity:1}
   dialog[open]::backdrop{opacity:1!important}
   ::view-transition-old(page),::view-transition-new(page),::view-transition-old(root),::view-transition-new(root){animation:none!important}
 }
+
+#home-directory,#home-tenants .live-location{margin:10px 0}
+#home-directory [data-home-official]>section{margin-top:12px}
+#home-directory [data-home-official] h2,#home-directory [data-home-official] .card-head{display:none}
+#home-directory .toolbar,[data-state-levels].toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+[data-state-levels] select,[data-state-levels] label,#home-tenants select,#home-tenants label{min-width:0;max-width:100%}
+[data-state-levels] select{width:100%}
+#home-tenants .table-scroll{max-height:22rem;overflow:auto}
+#home-tenants .actions,[data-state-find]{align-items:flex-end;margin:10px 0}
+#home-tenants .actions>*,[data-state-find]>*{margin:0}
+.state-explorer:has([data-state-reference]:not([open])){display:block}
+.state-explorer [data-state-reference]:not([open]){margin-bottom:8px}
+.state-explorer>*{min-width:0}
+[data-odisha-lookup] [data-alternate]>.search-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:10px}
+[data-odisha-field]{max-width:100%}
+#home-tenants td{white-space:normal;overflow-wrap:anywhere}
+.field-panorama-home[data-mode=family]:not([data-stage="2"]) :is(#home-directory,#home-tenants){display:none}

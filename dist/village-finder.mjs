@@ -2,7 +2,7 @@ import {loadBhulekhLocations} from './odisha-live-search.mjs';
 import {geographyFor,readVillageDirectory} from './state-geography.mjs';
 import {runtime} from './runtime.mjs';
 import {localityKey,villageSpelling,villageSpellingScore} from './village-matching.mjs';
-import {forgetPlace,placeKey,rememberPlace,resolveVillage,selectedPlaces} from './shared-villages.mjs';
+import {forgetPlace,placeKey,rememberPlace,resolveVillage,selectedPlaces,verifiedReference,odishaDistrictCode} from './shared-villages.mjs';
 
 const order = new Intl.Collator('en-IN');
 const directories=new Map();
@@ -62,6 +62,18 @@ export function mountVillageFinder(root, escape, choose, samplePlace, {onPreview
     resolver.replaceChildren();
     const commit=p=>{const saved=rememberPlace(p);chips();choose(saved,getPlaces());};
     try {
+      if(place.state==='Odisha'){
+        place=verifiedReference(place);
+        if(!place.portalCode && place.center){
+          const {rows}=await getDirectory('Odisha');
+          if(controller.signal.aborted || !root.isConnected)return;
+          const same=rows.filter(row=>row.id===place.id && localityKey(row.village)===localityKey(place.village)
+            && odishaDistrictCode(row.district) && odishaDistrictCode(row.district)===odishaDistrictCode(place.district));
+          if(same.length===1)place={...place,...same[0]};
+        }
+      }
+      const saved=getPlaces().find(p=>placeKey(p)===placeKey(place));
+      if(saved?.portalCode && !place.portalCode)place={...place,portalCode:saved.portalCode,riCode:saved.riCode,ri:saved.ri};
       commit(place);
       if(place.state!=='Odisha' || place.portalCode || !runtime.hosted) return;
       resolver.textContent='Finding the official village in '+place.tehsil+'…';
@@ -117,5 +129,6 @@ export function mountVillageFinder(root, escape, choose, samplePlace, {onPreview
     state=selectedState;chips();
     if (input.value) void refresh();
   };
-  return Object.assign(update,{select,chips});
+  return Object.assign(update,{select,chips,cancel(){pending?.abort();resolver.replaceChildren();}});
+
 }

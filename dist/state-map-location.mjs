@@ -20,7 +20,50 @@ const cgDistrictNames={
   balrampur:'65',bemetara:'52',gaurellapendramarwahi:'66'
 };
 
+// Crosswalks from dated atlas district names to observed official menu values.
+// NWDP district identifiers must never be submitted as cadastral identifiers.
+const districts={
+  'Uttar Pradesh':{
+    agra:'146',aligarh:'143',ambedkarnagar:'178',amethi:'203',amroha:'137',auraiya:'162',ayodhya:'177',azamgarh:'191',
+    baghpat:'139',bahraich:'180',ballia:'193',balrampur:'182',banda:'170',barabanki:'176',bareilly:'150',basti:'185',
+    bhadohi:'198',bijnor:'134',budaun:'149',bulandshahr:'142',chandauli:'196',chitrakoot:'171',deoria:'190',etah:'201',
+    etawah:'161',farrukhabad:'159',fatehpur:'172',firozabad:'147',gautambuddhanagar:'141',ghaziabad:'140',ghazipur:'195',
+    gonda:'183',gorakhpur:'188',hamirpur:'168',hapur:'204',hardoi:'155',hathras:'144',jalaun:'165',jaunpur:'194',
+    jhansi:'166',kannauj:'160',kanpurdehat:'163',kanpurnagar:'164',kasganj:'202',kaushambi:'174',kheri:'153',
+    kushinagar:'189',lalitpur:'167',lucknow:'157',maharajganj:'187',mahoba:'169',mainpuri:'148',mathura:'145',mau:'192',
+    meerut:'138',mirzapur:'199',moradabad:'135',muzaffarnagar:'133',pilibhit:'151',pratapgarh:'173',prayagraj:'175',
+    raebareli:'158',rampur:'136',saharanpur:'132',sambhal:'205',santkabeernagar:'186',shahjahanpur:'152',shamli:'206',
+    shravasti:'181',siddharthnagar:'184',sitapur:'154',sonbhadra:'200',sultanpur:'179',unnao:'156',varanasi:'197'
+  },
+  Maharashtra:{
+    ahmednagar:'26',akola:'05',amravati:'07',aurangabad:'19',beed:'27',bhandara:'10',buldhana:'04',chandrapur:'13',
+    dhule:'02',gadchiroli:'12',gondia:'11',hingoli:'16',jalgaon:'03',jalna:'18',kolhapur:'34',latur:'28',mumbai:'23',
+    mumbaisuburban:'22',nagpur:'09',nanded:'15',nandurbar:'01',nashik:'20',osmanabad:'29',palghar:'36',parbhani:'17',
+    pune:'25',raigad:'24',ratnagiri:'32',sangli:'35',satara:'31',sindhudurg:'33',solapur:'30',thane:'21',wardha:'08',
+    washim:'06',yavatmal:'14'
+  }
+};
+export async function findChildBranch(options,name,children,signal,childCode,review=[]){
+  if(!name || !options.length || options.length>12)return;
+  let found;
+  for(const parent of options){
+    signal?.throwIfAborted();
+    const rows=await children(parent.code);
+    if(!rows?.length)return;
+    const matches=rows.filter(row=>matchOfficialLocation([row],childCode,name));
+    if(!childCode && !matches.length){
+      const suggestions=suggestOfficialLocations(rows,name);
+      if(suggestions.length)review.push({...parent,label:parent.label+' · '+suggestions[0].label});
+    }
+    if(matches.length>1 || matches.length && found)return;
+    if(matches.length)found=parent;
+  }
+  return found;
+}
+
 export function officialVillagePath(place) {
+  const code=districts[place?.state]?.[geographyKey(place?.district)];
+  if(code)return place.state==='Maharashtra'?['',code]:[code];
   if (place?.state!=='Chhattisgarh') return [];
   const district=place.districtCode?cgDistricts[place.districtCode]:cgDistrictNames[geographyKey(place.district)];
   const village=cgVillages[place.lgd??place.id];
@@ -32,7 +75,7 @@ export function officialVillagePath(place) {
 export function matchOfficialLocation(options, code, label) {
   const name=geographyKey(label);
   const matches=code?options.filter(item=>item.code===code)
-    :name?options.filter(item=>[item.label,...(item.aliases??[])].some(value=>geographyKey(value)===name)):[];
+    :name?options.filter(item=>[item.label,...(item.aliases??[])].some(value=>geographyKey(value.replace(/\(\d+\)$/u,''))===name)):[];
   return matches.length===1?matches[0]:undefined;
 }
 

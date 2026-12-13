@@ -655,7 +655,7 @@ try {
     assert.equal(route.request().headers()['oai-authenticated-user-id'],undefined);
     const {location}=route.request().postDataJSON();
     usedLocations.push(location);
-    const options={'':[{code:'19',label:'Fixture district'}],'19':[{code:'3',label:'Fixture tehsil'}],'19-3':villages};
+    const options={'':[{code:'19',label:'Fixture district'}],'19':[{code:'3',label:'Fixture tehsil'}],'19-3':villages,'19-3-79':[{code:'8',label:'Garapur'}]};
     return route.fulfill({json:{options:options[location]}});
   });
   await page.route('**/api/odisha/tenant-search',route=>{
@@ -700,7 +700,18 @@ try {
   await page.locator('#directory-district').selectOption('19');
   await page.locator('#directory-tehsil').selectOption('3');
   await page.locator('#directory-village').selectOption('79');
+  await page.route('**/api/odisha/map-locations',route=>{
+    const {location}=route.request().postDataJSON();
+    const [code,label]={'':['19','Kendrapara'],'19':['3','Kendrapara'],'19-3':['8','Garapur'],'19-3-8':['79','Kapaleswar']}[location];
+    return route.fulfill({json:{options:[{code,label}]}});
+  });
+  await page.route('**/api/odisha/maps',route=>{
+    const {location,sheet}=route.request().postDataJSON();
+    assert.equal(location,'19-3-79-8');
+    return route.fulfill({json:sheet?{sheet,gis:'19030807901',features}:{sheets:['01']}});
+  });
   await click('Add village');
+  await page.locator('#home-directory #bhu-canvas').waitFor();
   const beforeDirect=tenantCalls.length;
   await click('Search live Odisha records');
   await page.getByText('Search finished.',{exact:true}).waitFor();
@@ -709,9 +720,92 @@ try {
   await page.getByRole('button',{name:'Search all villages in Fixture tehsil',exact:true}).waitFor();
   await page.getByRole('heading',{name:'Live Odisha tenant search',exact:true}).waitFor();
   await page.getByText('ଫିକ୍ସଚର ଜେନା',{exact:false}).waitFor();
-  assert.deepEqual(usedLocations,['','19','19-3','','19','19-3']);
-  assert.equal(await page.locator('a[href^="/signin-with-chatgpt"]').count(),0);
+  assert.deepEqual(usedLocations,['','19','19-3','','19','19-3','19-3-79']);
   if (evidence) await page.screenshot({path:resolve(evidence,'06-anonymous-live-odisha.png'),fullPage:true});
+  await page.unroute('**/api/odisha/tenant-search');
+  const pages=[];
+  await page.route('**/api/odisha/tenant-search',route=>{
+    const {location,page:index}=route.request().postDataJSON();
+    assert.equal(location,'19-3-79');
+    pages.push(index);
+    return route.fulfill({json:{total:26,entries:[{tenant:'Synthetic entry '+index,khata:'1'}]}});
+  });
+  await page.locator('#home-tenants summary').click();
+  assert.deepEqual(pages,[]);
+  await page.locator('#home-tenants [data-browse]').click();
+  await page.getByText('Synthetic entry 0').waitFor();
+  await page.locator('#home-tenants').getByRole('button',{name:'Next'}).click();
+  await page.getByText('Synthetic entry 1').waitFor();
+  assert.deepEqual(pages,[0,1]);
+  await page.locator('#village-finder input').fill('Kapaleswar');
+  await page.locator('#village-finder [data-village]').filter({hasText:'Kendrapara'}).first().click();
+  await page.locator('#home-directory #bhu-canvas').waitFor();
+  await click('Village maps');
+  await page.locator('#official-odisha-lookup #bhu-canvas').waitFor();
+  assert.deepEqual(await page.locator('[data-odisha-field]').evaluateAll(nodes=>nodes.map(n=>n.value)),['19','3','8','79']);
+  await page.locator('[data-alternate]>summary').click();
+  if(evidence)await page.locator('[data-odisha-lookup]').screenshot({path:resolve(evidence,'15-kapaleswar-directory.png')});
+  const fixtures={
+    Goa:[['01','North Goa'],['30010002','Bardez'],['40113000','Aldona'],['000VILLAGE','Village sheet']],
+    Bihar:[['07','Araria'],['02','Forbesganj'],['08','Narpatganj'],['0696','Ajitnagar(235)'],['SS','Special Survey'],['00','First map'],['00','00']],
+    Maharashtra:[['R','Rural'],['05','Akola'],['01','Taluka'],['000000000000000502','Village']],
+    Assam:[['02','Dhubri'],['020101','Dhubri Circle'],['020101010810001','Rouwa']],
+    'Uttar Pradesh':[['146','आगरा'],['00766','आगरा'],['124649','अकवरपुर']]
+  };
+  await page.route('https://upbhunaksha.gov.in/**',route=>route.fulfill({contentType:'image/png',path:resolve(folder,'favicon.png')}));
+  await page.route('**/api/state-maps',route=>{
+    const {state,levels,map}=route.request().postDataJSON();
+    const menu=fixtures[state];
+    if(menu){
+      assert.deepEqual(levels,menu.slice(0,levels.length).map(item=>item[0]));
+      if(map){
+        assert.equal(levels.length,menu.length);
+        const json=state==='Assam'?{plots:[{plot:'1',info:'Sample'}],sourceCount:1}:
+          state==='Uttar Pradesh'?{gis:levels.join(''),crs:'EPSG:4326',bbox:[1,1,2,2],width:100,height:100}:
+          {gis:levels.join(''),features};
+        return route.fulfill({json});
+      }
+      const [code,label]=menu[levels.length];
+      return route.fulfill({json:{options:[{code,label}]}});
+    }
+    assert.equal(state,'Chhattisgarh');
+    if(map){
+      assert.deepEqual(levels,['41','08','03','289']);
+      return route.fulfill({json:{gis:'410803289',features}});
+    }
+    const [code,label]=[['41','Raigarh'],['08','Tamnar'],['03','North'],['289','Tangarghat']][levels.length];
+    return route.fulfill({json:{options:[{code,label}]}});
+  });
+  await click('Home');
+  await page.locator('#home-search-form [name=state]').selectOption('Chhattisgarh');
+  await page.getByLabel('Choose a district in Chhattisgarh').selectOption({label:'Raigarh'});
+  await page.locator('#home-directory [aria-label=Tehsil]').waitFor();
+  assert.equal(await page.locator('#home-directory [aria-label=District]').inputValue(),'41');
+  await page.locator('#village-finder input').fill('Tangarghat');
+  await page.locator('#village-finder [data-village]').first().click();
+  await page.locator('#home-directory [data-state-status]').filter({hasText:/4 parcels/}).waitFor();
+  await click('Village maps');
+  await page.locator('#other-state-sources [data-state-status]').filter({hasText:/4 parcels/}).waitFor();
+  assert.deepEqual(await page.locator('[data-state-levels] select').evaluateAll(nodes=>nodes.map(n=>n.value)),['41','08','03','289']);
+  assert.equal(await page.locator('a[href^="/signin-with-chatgpt"]').count(),0);
+  if (evidence)await page.locator('#other-state-sources').screenshot({path:resolve(evidence,'16-cg-live-map.png')});
+  for(const [state,menu] of Object.entries(fixtures)){
+    await click('Home');
+    await page.locator('#home-search-form [name=state]').selectOption(state);
+    const home=page.locator('#home-directory');
+    if(state==='Bihar'||state==='Uttar Pradesh'){
+      await page.locator('#village-finder input').fill(state==='Bihar'?'Ajitnagar':'Akbarpur');
+      await page.locator('#village-finder [data-village]').filter({hasText:state==='Bihar'?'Narpatganj':'Agra'}).first().click();
+    }else{
+      await home.locator('summary').first().click();
+      for(const [i,[code]] of menu.entries())await home.locator('[data-state-levels] select').nth(i).selectOption(code);
+    }
+    const selector=state==='Assam'?'[data-state-dag-list]':state==='Uttar Pradesh'?'[data-state-raster]':'[data-state-canvas-box] canvas';
+    await home.locator(selector).waitFor();
+    await click('Village maps');
+    await page.locator('#other-state-sources '+selector).waitFor();
+    assert.deepEqual(await page.locator('#other-state-sources [data-state-levels] select').evaluateAll(nodes=>nodes.map(n=>n.value)),menu.map(item=>item[0]));
+  }
   assert.deepEqual(external, [], 'The browser smoke made an unmocked external request');
   const install=await browser.newContext({serviceWorkers:'allow'});
   const offline=await install.newPage();
