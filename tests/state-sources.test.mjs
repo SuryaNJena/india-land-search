@@ -5,7 +5,7 @@ import {stateSources} from '../dist/state-sources.mjs';
 import {portals} from '../dist/portals.mjs';
 
 test('configured states provide HTTPS links to the official lookup and map',()=>{
-  assert.deepEqual(Object.keys(stateSources),['Chhattisgarh','Bihar','Jharkhand','Rajasthan','Uttar Pradesh','Andhra Pradesh','Goa']);
+  assert.deepEqual(Object.keys(stateSources),['Chhattisgarh','Bihar','Jharkhand','Rajasthan','Uttar Pradesh','Andhra Pradesh','Goa','Assam']);
   for (const source of Object.values(stateSources)) {
     assert.match(source.records,/^https:\/\//);
     assert.match(source.map,/^https:\/\//);
@@ -139,5 +139,28 @@ test('Goa uses trailing location selections and verifies the exact nested parcel
   }
   const before=requests.length;
   await assert.rejects(()=>read({...search,parcelId:'../bad'}),{status:400});
+  assert.equal(requests.length,before);
+});
+
+// The Assam public directory and Dag list have a separate JSON contract.
+test('Assam resolves exact hierarchical locations and lists Dags without claiming geometry',async()=>{
+  const requests=[];
+  const read=makeStateMapReader(async (url,init)=>{
+    requests.push([url.pathname,init.method??'GET',init.body?JSON.parse(init.body):null]);
+    assert.equal(url.origin,'https://bhunaksha.assam.gov.in');
+    if(url.pathname.endsWith('/districts')) return Response.json([{code:'02',value:'ধুবুৰী ( DHUBRI )'}]);
+    if(url.pathname.endsWith('/circles')) return Response.json([{code:'020101',value:'DHUBRI'},{code:'030101',value:'Other'}]);
+    if(url.pathname.endsWith('/villages')) return Response.json([{code:'020101010810001',value:'ROUWA 1M KHAND'}]);
+    return Response.json({status:true,data:[{dag_no:'1',patta_number:'25',dag_area_bigha:'2',dag_area_katha:'1',dag_area_lessa:'5',patta_type:'Periodic',land_class:'Agricultural'},{dag_no:'2',patta_number:'19'}]});
+  });
+  assert.deepEqual(await read({state:'Assam',levels:[]}),{options:[{code:'02',label:'ধুবুৰী ( DHUBRI )',aliases:['DHUBRI','ধুবুৰী']}]});
+  assert.deepEqual(await read({state:'Assam',levels:['02']}),{options:[{code:'020101',label:'DHUBRI'}]});
+  const levels=['02','020101','020101010810001'];
+  assert.deepEqual(await read({state:'Assam',levels:levels.slice(0,2)}),{options:[{code:levels[2],label:'ROUWA 1M KHAND'}]});
+  const result=await read({state:'Assam',levels,map:true});
+  assert.equal(result.gis,levels[2]);assert.equal(result.plots.length,2);assert.equal(result.plots[0].plot,'1');assert.match(result.plots[0].info,/Patta: 25/);assert.equal(result.features,undefined);
+  assert.deepEqual(requests.map(r=>r.slice(1)),[['GET',null],['POST',{dist_code:'02'}],['POST',{circle_code:'020101'}],['POST',{dist_code:'02',location:levels[2]}]]);
+  const before=requests.length;
+  await assert.rejects(()=>read({state:'Assam',levels:['02','030101','030101010810001'],map:true}),{status:400});
   assert.equal(requests.length,before);
 });
