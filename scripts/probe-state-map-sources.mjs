@@ -63,7 +63,7 @@ async function probe([state,address]) {
       const endpoints = ['ScalarDatahandler','getVVVVExtentGeoref','getVillageGeoJSon','getPlotInfo','getPlotByPlotNo','WMS'];
       const contracts = endpoints.flatMap(keyword=>{
         const i = client.toLowerCase().indexOf(keyword.toLowerCase());
-        return i<0?[]:[{keyword,excerpt:client.slice(Math.max(0,i-100),i+220).replace(/\s+/g,' ')}];
+        return i<0?[]:[{keyword,excerpt:client.slice(Math.max(0,i-100),i+(keyword==='ScalarDatahandler'?2800:220)).replace(/\s+/g,' ')}];
       });
       const locations = ['selectedLevels','loadVilLevel','SERVICE_PATH'].map(name=>{
         const i=client.indexOf('function '+name);
@@ -92,7 +92,10 @@ async function verifyGoa(map,client) {
         const body=await response.clone().json();
         console.log(JSON.stringify({state,stage:'plot-response-shape',keys:Object.keys(body),hasData:body.has_data,
           plotNo:body.plotNo,ID:body.ID,gisCode:body.gisCode,infoType:typeof body.info,
-          infoLength:typeof body.info==='string'?body.info.length:0}));
+          infoLength:typeof body.info==='string'?body.info.length:0,
+          plotCount:Array.isArray(body.plots)?body.plots.length:0,
+          nested:Array.isArray(body.plots)?body.plots.slice(0,3).map(plot=>({keys:Object.keys(plot),plotNo:plot.plotNo,ID:plot.ID,
+            gisCode:plot.gisCode,infoType:typeof plot.info,infoLength:typeof plot.info==='string'?plot.info.length:0})):[]}));
       } catch { console.log(JSON.stringify({state,stage:'plot-response-shape',format:'non-JSON'})); }
     }
     return response;
@@ -105,7 +108,9 @@ async function verifyGoa(map,client) {
       for(let index=1;index<4;index++) {
         const options=(await read({state,levels})).options;
         if(!options.length) throw Error('No next location options');
-        const chosen=options[0];levels.push(chosen.code);labels.push(chosen.label);
+        if(district.code==='02' && index===2) console.log(JSON.stringify({state,stage:'south-villages',options:options.slice(0,10)}));
+        const chosen=district.code==='02' && index===2?(options[1]??options[0]):options[0];
+        levels.push(chosen.code);labels.push(chosen.label);
       }
       const data=await read({state,levels,map:true});
       console.log(JSON.stringify({state,stage:'geometry',levels,labels,gis:data.gis,parcelCount:data.features.length}));
