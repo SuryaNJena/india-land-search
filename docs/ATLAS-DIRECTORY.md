@@ -64,3 +64,17 @@ The OCI API returned the following samples. Counts describe a single response an
 | Assam | Dhubri, 020101010810001 | 761 Dags, no parcel geometry |
 
 These checks do not certify statewide availability. Government menus, spellings and administrative units can change. A district selection never determines a unique village by itself.
+
+## CP1 · Balipada handoff
+
+The Ganjam boundary for Balipada (412563) gives Brahmapur Sadar. The LGD
+directory identifies the revenue tehsil as Kukudakhandi. The live Bhulekh
+menus returned 5 / 23 / 26 on 14 December 2026. The village postback
+identified RI 6, and the corresponding BhuNaksha menu listed village 26
+with six sheets. This is a regression example, not an alias to hard-code.
+
+Unicode normalization decomposes Odia letters with nukta. The transliterator
+can insert an extra vowel before the detached mark. That changed both the
+tehsil and village comparison keys and made the only official match look
+uncertain. Completing the separate map form also left the original suggestion
+waiting. UP can use the census village identifier in the tehsil menu.
