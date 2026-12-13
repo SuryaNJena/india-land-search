@@ -596,6 +596,28 @@ try {
   await goa.getByText('Fixture Goa Plot Info',{exact:true}).waitFor();
   assert.deepEqual(goaPlotCalls,[{state:'Goa',levels:goaLevels,plot:'259/6',parcelId:'goa-exact'}]);
   if(evidence) await goa.screenshot({path:resolve(evidence,'14-goa-cadastral-pilot.png')});
+  await page.unroute('**/api/state-maps');
+  const assamLevels=['02','020101','020101010810001'];
+  await page.route('**/api/state-maps',route=>{
+    const request=route.request().postDataJSON();
+    assert.equal(request.state,'Assam');
+    if(request.map) return route.fulfill({json:{gis:assamLevels[2],sourceCount:2,plots:[{plot:'1',info:'Patta: 25\nLand class: Agricultural'},{plot:'2',info:'Patta: 29'}]}});
+    assert.equal(request.plot,undefined);
+    const i=request.levels.length;
+    return route.fulfill({json:{options:[{code:assamLevels[i],label:['Dhubri','Dhubri Circle','Rouwa'][i]}]}});
+  });
+  await page.locator('#official-state').selectOption('Assam');
+  const assam=page.locator('#other-state-sources');
+  for(const [i,label] of ['District','Circle','Village'].entries()) await assam.getByLabel(label,{exact:true}).selectOption(assamLevels[i]);
+  await assam.getByText(/2 official Dag records/).waitFor();
+  assert.equal(await assam.locator('canvas[aria-label*="Village parcel map"]').isVisible(),false);
+  await assam.getByLabel('Official Dag').selectOption('1');
+  await assam.getByText('Dag 1',{exact:true}).waitFor();
+  assert.match(await assam.locator('[data-state-plot]').textContent(),/Patta: 25/);
+  await assam.locator('[name="plots"]').fill('999');
+  await assam.getByRole('button',{name:'Find Dag'}).click();
+  await assam.getByText('No exact Dag number found in this village.',{exact:true}).waitFor();
+  await page.unroute('**/api/state-maps');
   const usedLocations=[], tenantCalls=[], indexedCalls=[];
   const villages=Array.from({length:12},(_,i)=>({code:String(79+i),label:i===0?'Fixture village':`Fixture village ${i+1}`}));
   await page.route('**/api/odisha/index-search',route=>{
