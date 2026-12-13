@@ -12,7 +12,7 @@ import {stateSources,stateSourcePath} from './state-sources.mjs';
 export function statePortalLinks(state,tag) {
   if (!Object.hasOwn(stateSources,state)) return '';
   const source=stateSources[state];
-  return tag(source.records,'Open '+source.recordLabel)+tag(source.map,'Open official parcel map');
+  return tag(source.records,'Open '+source.recordLabel)+tag(source.map,source.mapLabel?'Open '+source.mapLabel:'Open official parcel map');
 }
 
 async function requestStateMap(input,signal) {

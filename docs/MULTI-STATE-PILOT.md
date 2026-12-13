@@ -148,3 +148,19 @@ spellings. Boundary-to-directory suggestions use that same ranking. A
 verified official code or literal unique name can prefill a selection.
 Approximate choices require confirmation. The Odisha map viewer requires
 intentional name scanning and restricts it to the open sheet.
+
+## Candidate cadastral sources, 13 December 2026
+
+The Andhra Pradesh viewer moved to the official [BhuNaksha LPM landing
+page](https://bhunaksha.ap.gov.in/bhunakshalpm/28/index.jsp). Its previous
+PLP URL returned HTTP 404. The current landing page returned HTTP 200 and
+links to the citizen login form, which requests mobile OTP and CAPTCHA
+verification. The app opens that official flow for the user. The public
+relay rejects Andhra Pradesh requests before contacting a portal.
+
+Public-viewer probes use fixed HTTPS URLs, a bounded request time and size,
+and no account credentials. Run `node scripts/probe-state-map-sources.mjs`
+when investigating a candidate. A reachable landing page or recognizable
+client script is only initial evidence. Enable an API adapter after observing
+and verifying its location menus, actual village geometry, and exact plot
+lookups in representative villages.

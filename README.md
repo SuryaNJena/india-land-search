@@ -81,7 +81,7 @@ name review are available across states. [Source data and attribution](docs/DATA
 | Jharkhand | Yes | Yes | Yes | Portal | — | Official records portal |
 | Rajasthan | Yes | Yes | Yes | Portal | — | Official records portal |
 | Andaman and Nicobar Islands | Yes | — | — | — | — | Official records portal |
-| Andhra Pradesh | Yes | — | — | Portal | — | Official records portal |
+| Andhra Pradesh | Yes | — | — | Portal (citizen login) | — | Official records portal |
 | Arunachal Pradesh | Yes | — | — | — | — | Official land services |
 | Assam | Yes | — | — | Portal | — | Official records portal |
 | Chandigarh | Yes | — | — | — | — | Official records portal |

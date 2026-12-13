@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Update Andhra Pradesh's BhuNaksha handoff to the current citizen login and clarify its verification requirement. Use the specific Maharashtra cadastral viewer URL.
 - Move India and district navigation above the reference atlas with a visible current location and keyboard-friendly controls.
 - Keep a fitted map in view when the screen size changes and preserve manually panned or zoomed views.
 - Add reference village outlines for Bihar, Jharkhand, Rajasthan, and Uttar Pradesh, and broaden official state portal handoffs.

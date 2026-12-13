@@ -24,6 +24,11 @@ export const stateSources = {
     map:'https://upbhunaksha.gov.in/', mapState:'09', plotOnly:true,
     levels:['District','Tehsil','Village'],
     reason:'Use UP BhuNaksha for parcels and UP Bhulekh for the Khatauni.'
+  },
+  'Andhra Pradesh':{
+    records:'https://meebhoomi.ap.gov.in/', recordLabel:'MeeBhoomi',
+    map:'https://bhunaksha.ap.gov.in/bhunakshalpm/28/index.jsp', mapLabel:'BhuNaksha citizen login',
+    reason:'Select Citizen Login on the official BhuNaksha site and complete its mobile OTP and CAPTCHA verification to view parcels.'
   }
 };
 
