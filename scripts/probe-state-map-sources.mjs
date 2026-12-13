@@ -1,4 +1,5 @@
 // Optional public-viewer diagnostic. Run only during source integration.
+import {makeStateMapReader} from '../worker/odisha.mjs';
 const candidates = [
   ['Maharashtra','https://mahabhunakasha.mahabhumi.gov.in/27/index.jsp'],
   ['Goa','https://bhunaksha.goa.gov.in/bhunaksha/'],
@@ -64,10 +65,50 @@ async function probe([state,address]) {
         const i = client.toLowerCase().indexOf(keyword.toLowerCase());
         return i<0?[]:[{keyword,excerpt:client.slice(Math.max(0,i-100),i+220).replace(/\s+/g,' ')}];
       });
-      console.log(JSON.stringify({state,menus,stateCodes:[...new Set(stateCodes)].slice(0,12),contracts}));
+      const locations = ['selectedLevels','loadVilLevel','SERVICE_PATH'].map(name=>{
+        const i=client.indexOf('function '+name);
+        return {name,excerpt:i<0?'':client.slice(i,i+700).replace(/\s+/g,' ')};
+      });
+      console.log(JSON.stringify({state,menus,stateCodes:[...new Set(stateCodes)].slice(0,12),contracts,locations}));
+      if(process.argv.includes('--goa-live')) await verifyGoa(address,client);
     }
   } catch (error) {
     console.log(JSON.stringify({state,error:error.name,detail:error.cause?.code??error.message}));
+  }
+}
+
+async function verifyGoa(map,client) {
+  const state='Goa';
+  // The public client declares state 30 and passes selectedLevels() to
+  // ScalarDatahandler and the MapInfo service. Test that exact source separately.
+  const declared=client.match(/function selectedLevels\s*\([^)]*\)\s*\{[\s\S]{0,900}/)?.[0]??'';
+  const trailing=/\+\s*["'],["']|["'],["']\s*\+/.test(declared);
+  const read=makeStateMapReader(async(url,init)=>{
+    await new Promise(resolve=>setTimeout(resolve,500));
+    const response=await fetch(url,init);
+    console.log(JSON.stringify({state,request:url.pathname,method:init.method??'GET',status:response.status}));
+    return response;
+  },{Goa:{map,mapState:'30',levels:['District','Taluka','Village','Sheet'],trailing}});
+  try {
+    const districts=(await read({state,levels:[]})).options;
+    console.log(JSON.stringify({state,districtCount:districts.length,trailing}));
+    for(const district of districts.filter(item=>['01','02'].includes(item.code))) {
+      const levels=[district.code],labels=[district.label];
+      for(let index=1;index<4;index++) {
+        const options=(await read({state,levels})).options;
+        if(!options.length) throw Error('No next location options');
+        const chosen=options[0];levels.push(chosen.code);labels.push(chosen.label);
+      }
+      const data=await read({state,levels,map:true});
+      const parcel=data.features.find(({properties})=>/^\d{1,12}(?:\/\d{1,12}){0,5}$/.test(properties.kide));
+      if(!parcel) throw Error('No plot number in the supported format');
+      const detail=await read({state,levels,plot:parcel.properties.kide});
+      console.log(JSON.stringify({state,levels,labels,gis:data.gis,parcelCount:data.features.length,
+        plot:parcel.properties.kide,exactPlot:detail.gis===data.gis && detail.id===parcel.properties.id && detail.plot===parcel.properties.kide,
+        infoPresent:Boolean(detail.info)}));
+    }
+  } catch(error) {
+    console.log(JSON.stringify({state,stage:'live-contract',error:error.message}));
   }
 }
 

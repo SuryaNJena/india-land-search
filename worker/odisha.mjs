@@ -540,7 +540,7 @@ export function readBhulekhPlotSchedule(html) {
   return header ? [...(consolidated?consolidatedPlots:plots)] : null;
 }
 
-export function makeStateMapReader(fetcher=fetch) {
+export function makeStateMapReader(fetcher=fetch,sources=stateSources) {
   async function read(url,fields,limit=128*1024,json=false) {
     const init={redirect:'manual',signal:AbortSignal.timeout(8500)};
     if (fields) Object.assign(init,{method:'POST',body:json?JSON.stringify(fields):new URLSearchParams(fields),
@@ -554,7 +554,7 @@ export function makeStateMapReader(fetcher=fetch) {
     return mapResponseText(response,limit);
   }
   return async ({state,levels=[],map=false,plot}={})=>{
-    const source=Object.hasOwn(stateSources,state)?stateSources[state]:null;
+    const source=Object.hasOwn(sources,state)?sources[state]:null;
     if (!source?.mapState || !Array.isArray(levels) || levels.length>source.levels.length ||
         !levels.every(code=>typeof code==='string' && /^[a-z0-9]{1,10}$/i.test(code)) ||
         (map || plot!==undefined) && levels.length!==source.levels.length ||
