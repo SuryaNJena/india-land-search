@@ -53,16 +53,16 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState}) {
         <div class="actions" data-state-location-suggestions></div>
         <button type="button" class="plain-link" data-state-retry hidden>Retry official locations</button>
       </details>
-      <button type="button" class="button secondary" data-state-load hidden>Load parcel map</button>
+      <button type="button" class="button secondary" data-state-load hidden>${source.listOnly?'Load official Dag list':'Load parcel map'}</button>
       <p role="status" data-state-status></p>
       <div data-state-canvas-box hidden>
         <form class="actions" data-state-find>
-          <label class="label">${source.plotOnly?'Plot number':'Plot numbers'}<input name="plots" placeholder="${source.plotOnly?'e.g. 261':'e.g. 1, 25/2'}" maxlength="400"></label>
-          <button class="button secondary" type="submit">${source.plotOnly?'Find plot':'Highlight plots'}</button>
+          <label class="label">${source.listOnly?'Dag number(s)':source.plotOnly?'Plot number':'Plot numbers'}<input name="plots" placeholder="${source.plotOnly?'e.g. 261':'e.g. 1, 25/2'}" maxlength="400"></label>
+          <button class="button secondary" type="submit">${source.listOnly?'Find Dag':source.plotOnly?'Find plot':'Highlight plots'}</button>
         </form>
         <p role="status" data-state-highlight></p>
-        <div class="map-frame state-raster" data-state-raster hidden><img alt="Official village parcel map"><img alt="" data-state-overlay hidden></div>
-        <div class="map-frame bhu-interactive" ${source.plotOnly?'hidden':''}>
+        <label class="label" data-state-dag-list hidden>Choose an official Dag<select aria-label="Official Dag"></select></label><div class="map-frame state-raster" data-state-raster hidden><img alt="Official village parcel map"><img alt="" data-state-overlay hidden></div>
+        <div class="map-frame bhu-interactive" ${source.plotOnly||source.listOnly?'hidden':''}>
           <div class="actions bhu-map-zoom">
             <button class="button secondary" type="button" data-zoom="2" aria-label="Zoom in">+</button>
             <button class="button secondary" type="button" data-zoom=".5" aria-label="Zoom out">−</button>
@@ -108,6 +108,7 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState}) {
     const load=get('[data-state-load]'), status=get('[data-state-status]');
     const frame=get('[data-state-canvas-box]'), canvas=frame.querySelector('canvas');
     const detail=get('[data-state-plot]'), highlight=get('[data-state-highlight]');
+    const dagList=get('[data-state-dag-list]'), dagSelect=dagList.querySelector('select');
     const form=get('[data-state-find]');
     const raster=get('[data-state-raster]');
     const rasterImage=raster.querySelector('img'), overlay=raster.querySelector('[data-state-overlay]');
@@ -215,13 +216,18 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState}) {
       loadRequest?.abort();plotRequest?.abort();
       const controller=loadRequest=new AbortController();
       frame.hidden=detail.hidden=true; load.disabled=true;
-      status.textContent='Loading official parcel geometry…';
+      status.textContent=source.listOnly?'Loading official Dag list…':'Loading official parcel geometry…';
       try {
         const data=await requestStateMap({state,levels,map:true},controller.signal);
         if (!isCurrent(controller)) return;
         map=data;view=newSheetView();selected=undefined;result.clear();
         highlight.textContent='';form.reset();frame.hidden=false;
-        if (source.plotOnly) {
+        if (source.listOnly) {
+          dagList.hidden=false;
+          dagSelect.replaceChildren(new Option('Choose a Dag',''),...Array.from(new Set(map.plots.map(item=>item.plot)),plot=>new Option(plot,plot)));
+          status.textContent=map.plots.length+' official Dag records · Parcel geometry and owner details are not available in this integration. Use the official portals.';
+          if(map.sourceCount!==map.plots.length) status.textContent+=' Some plot-number formats were omitted.';
+        } else if (source.plotOnly) {
           overlay.hidden=true; overlay.removeAttribute('src');
           raster.hidden=false;
           raster.style.maxWidth=map.width+'px';
@@ -236,10 +242,19 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState}) {
         if (isCurrent(controller)) status.textContent=error.message;
       } finally {load.disabled=false;}
     };
+    dagSelect.onchange=()=>{form.elements.plots.value=dagSelect.value;if(dagSelect.value) form.requestSubmit();};
     form.onsubmit=async event=>{
       event.preventDefault();plotRequest?.abort();detail.hidden=true;
       const terms=new Set(form.elements.plots.value
         .replace(/[०-९]/g,d=>String(d.charCodeAt(0)-0x966)).split(/[\s,;]+/).filter(Boolean));
+      if (source.listOnly) {
+        const matches=map.plots.filter(item=>terms.has(item.plot));
+        highlight.textContent=matches.length?matches.length+' official Dag record(s) found.':'No exact Dag number found in this village.';
+        detail.hidden=!matches.length;
+        detail.innerHTML=matches.slice(0,50).map(item=>'<h3>Dag '+escape(item.plot)+'</h3><pre>'+escape(item.info||'No additional details returned.')+'</pre>').join('')+
+          (matches.length>50?'<p>Showing the first 50 matching records. Narrow your selection.</p>':'')+tag(source.records,'Open official Dharitree records');
+        return;
+      }
       if (source.plotOnly) {
         overlay.hidden=true;overlay.removeAttribute('src');
         if (terms.size!==1 || !/^\d{1,12}(?:\/\d{1,12}){0,5}$/.test([...terms][0]??'')) {

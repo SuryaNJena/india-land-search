@@ -556,12 +556,51 @@ export function makeStateMapReader(fetcher=fetch) {
   return async ({state,levels=[],map=false,plot,parcelId}={})=>{
     const source=Object.hasOwn(stateSources,state)?stateSources[state]:null;
     if (!source?.mapState || !Array.isArray(levels) || levels.length>source.levels.length ||
-        !levels.every(code=>typeof code==='string' && /^[a-z0-9]{1,10}$/i.test(code)) ||
+        !levels.every(code=>typeof code==='string' && (source.listOnly ? /^\d{1,15}$/.test(code) : /^[a-z0-9]{1,10}$/i.test(code))) ||
         (map || plot!==undefined) && levels.length!==source.levels.length ||
         plot!==undefined && (typeof plot!=='string' || !/^\d{1,12}(?:\/\d{1,12}){0,5}$/.test(plot)) ||
         parcelId!==undefined && (!source.multiPlot || plot===undefined || typeof parcelId!=='string' || !/^[A-Za-z0-9_-]{1,80}$/.test(parcelId))) {
       throw new PortalError('Choose a supported state and complete the official location fields.',400);
     }
+    if (source.listOnly) {
+      const sizes=[2,6,15];
+      if(levels.some((code,index)=>!new RegExp('^\\d{'+sizes[index]+'}$').test(code)||
+        index>0&&!code.startsWith(levels[index-1]))) throw new PortalError('Choose a valid Assam location hierarchy.',400);
+      const base=new URL('/bhunakshaBackEnd/proxy/',source.map);
+      if(!map&&plot===undefined) {
+        const index=levels.length;
+        if(index>=3) throw new PortalError('The village selection is complete.',400);
+        const fields=index===1?{dist_code:levels[0]}:index===2?{circle_code:levels[1]}:null;
+        const rows=JSON.parse(await read(new URL(['districts','circles','villages'][index],base),fields,256*1024,true));
+        if(!Array.isArray(rows)) throw new PortalError('Assam BhuNaksha returned no location menu.',502);
+        return {options:rows.flatMap(row=>{
+          if(typeof row?.code!=='string'||!new RegExp('^\\d{'+sizes[index]+'}$').test(row.code)||
+            index>0&&!row.code.startsWith(levels[index-1])||typeof row.value!=='string') return [];
+          const label=row.value.trim().replace(/\s+/g,' ').slice(0,150);
+          const bilingual=label.match(/^(.+?)\s*\(\s*([^()]+?)\s*\)$/u);
+          return label?[{code:row.code,label,...(bilingual?{aliases:[bilingual[2].trim(),bilingual[1].trim()]}:{})}]:[];
+        })};
+      }
+      const gis=levels[2];
+      const response=JSON.parse(await read(new URL('getAllDagsFromDharitree',base),{dist_code:levels[0],location:gis},2*1024*1024,true));
+      if(!Array.isArray(response?.data)||response.data.length>10000) throw new PortalError('Assam Dharitree returned no usable Dag list.',502);
+      const text=value=>typeof value==='string'||typeof value==='number'?String(value).trim().slice(0,160):'';
+      const plots=response.data.flatMap(row=>{
+        const number=normalizeMapNumber(row?.dag_no);
+        if(!/^\d{1,12}(?:\/\d{1,12}){0,5}$/.test(number)) return [];
+        const fields=[['Patta',row.patta_number],['Patta type',row.patta_type],['Land class',row.land_class],
+          ['Bigha',row.dag_area_bigha],['Katha',row.dag_area_katha],['Lessa',row.dag_area_lessa],['Gonda',row.dag_area_gonda],['Kranti',row.dag_area_kranti]];
+        const info=fields.flatMap(([name,value])=>text(value)?[name+': '+text(value)]:[]).join('\n');
+        return [{plot:number,info}];
+      });
+      if(plot!==undefined) {
+        const matches=plots.filter(item=>item.plot===normalizeMapNumber(plot));
+        if(matches.length!==1) throw new PortalError(matches.length?'Multiple Dags share that number. View the official list.':'The Dag was not found.',matches.length?409:404);
+        return {gis,id:matches[0].plot,...matches[0],record:source.records};
+      }
+      return {gis,plots,sourceCount:response.data.length};
+    }
+
     if (source.plotOnly) {
       const base=new URL('/bhunakshaserver/',source.map);
       const level=levels.length+1;

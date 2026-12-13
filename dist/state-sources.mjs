@@ -35,6 +35,11 @@ export const stateSources = {
     map:'https://bhunaksha.goa.gov.in/bhunaksha/', mapState:'30',
     levels:['District','Taluka','Village','Sheet'], trailing:true, multiPlot:true,
     reason:'Choose the official district, taluka, village and sheet to load the parcel map and exact Plot Info.'
+  },
+  Assam:{
+    records:'https://ilrms.assam.gov.in/dhar/index.php/Welcome/SelectLOC',recordLabel:'Dharitree · Jamabandi',
+    map:'https://bhunaksha.assam.gov.in/',mapState:'18',levels:['District','Circle','Village'],listOnly:true,
+    reason:'Live village directory and Dag records from Assam BhuNaksha and Dharitree. Parcel geometry and owner details remain on the official portals.'
   }
 };
 
