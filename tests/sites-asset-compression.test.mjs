@@ -18,4 +18,3 @@ test('Sites serves compressed static maps byte-for-byte with consistent HEAD hea
   assert.equal(await head.text(),'');
   assert.equal(await (await worker.fetch(new Request('https://example.test/small.mjs'))).text(),'export const ready=true;');
 });
-

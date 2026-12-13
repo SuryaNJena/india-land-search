@@ -17,4 +17,3 @@ test('discovery logs query keys, not values, and removes opaque path segments',(
   });
   assert.equal(requestShape(origin+'/api/abcdefghijklmnopqrstuvwxyz1234567890/dags').path,'/api/:opaque/dags');
 });
-

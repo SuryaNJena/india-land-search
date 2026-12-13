@@ -46,4 +46,3 @@ jobs:
       - name: Check remaining public viewers
         if: github.event_name == 'workflow_dispatch'
         run: node scripts/probe-state-map-sources.mjs Maharashtra Uttarakhand Punjab "Madhya Pradesh" "Himachal Pradesh" Nagaland Manipur Kerala Rajasthan Gujarat Jharkhand
-
