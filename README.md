@@ -7,7 +7,7 @@ records you need.
 
 [Open GitHub Pages](https://suryanjena.github.io/india-land-search/) · [Open ChatGPT Sites](https://landreview-odisha.thinwave16.chatgpt.site/) · [Download the latest portable release](https://github.com/SuryaNJena/india-land-search/releases/latest)
 
-**Latest release:** [v0.1.4](https://github.com/SuryaNJena/india-land-search/releases/tag/v0.1.4) · [Portable ZIP](https://github.com/SuryaNJena/india-land-search/releases/download/v0.1.4/LandReview-portable.zip) · [Changelog](CHANGELOG.md)
+**Latest release:** [v0.1.5](https://github.com/SuryaNJena/india-land-search/releases/tag/v0.1.5) · [Portable ZIP](https://github.com/SuryaNJena/india-land-search/releases/download/v0.1.5/LandReview-portable.zip) · [Changelog](CHANGELOG.md)
 
 ## Government data notice
 

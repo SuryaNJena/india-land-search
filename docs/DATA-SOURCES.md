@@ -121,3 +121,7 @@ The [Directorate of Settlement and Land Records](https://dslr.goa.gov.in/)
 provides the official records service. Live geometry and exact parcel
 lookups passed for two districts on 13 December 2026.
 [Verification and known limits](MULTI-STATE-PILOT.md#goa-live-vector-pilot).
+
+## December 2026 state pilots
+
+Maharashtra's official [BhuNaksha](https://mahabhunakasha.mahabhumi.gov.in/27/) supplies public urban/rural directory, vector and parcel fields through its ordinary anonymous session. Assam's [BhuNaksha](https://bhunaksha.assam.gov.in/) and [Dharitree](https://ilrms.assam.gov.in/) supply the observed district/circle/village directory and Dag details but not verified parcel geometry in this integration. Neither source is represented as licensed proprietary data of India Land Search. The contest demonstration links back to the authoritative government service, uses bounded read-only requests, and does not create an ownership index. [Observed source contracts](MULTI-STATE-PILOT.md#assam-and-remaining-sources--13-december-2026).

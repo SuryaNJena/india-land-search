@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## v0.1.5
+
+- Add Maharashtra live urban and rural directories, native vector maps and exact parcel selection with official area and available owner text. The relay initializes only an ordinary anonymous session.
+- Add Assam's live district, circle, village and Dag-list lookup, bilingual location aliases, patta, land class and area; geometry and ownership remain on the official portals.
+- Prevent late Odisha directory callbacks when switching states. Preserve compressed map assets in the shared Sites Worker.
+- Document remaining source access limitations and keep live diagnostics opt-in.
 
 - Add Goa live cadastral directory, vector maps, and exact parcel Plot Info with support for multi-plot responses.
 
