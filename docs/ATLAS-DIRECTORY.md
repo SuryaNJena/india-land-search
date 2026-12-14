@@ -106,3 +106,19 @@ code and a nonempty Plot Info response. No holder data was retained.
 The native state picker can also paint the active row in system blue.
 Use the theme for selectable rows where the browser supports a customizable
 select, preserving native interaction and high contrast mode elsewhere.
+
+## CP2 · One UP selection path for Home and Village maps
+
+```mermaid
+flowchart LR
+  A[Tap rendered image] --> B[Scale to native extent and invert Y]
+  B --> C[UP point lookup]
+  C --> D{Valid parcel in this village?}
+  E[Enter plot number] --> F[UP number lookup] --> D
+  D -->|Yes| G[Fetch Plot Info by number]
+  D -->|No| H[Clear highlight and explain]
+  G --> I[Paint official parcel overlay and show details]
+```
+
+A new selection cancels the previous lookup. The map coordinates describe
+the public sheet only. A device location is never needed.
