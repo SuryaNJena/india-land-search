@@ -122,3 +122,12 @@ flowchart LR
 
 A new selection cancels the previous lookup. The map coordinates describe
 the public sheet only. A device location is never needed.
+
+## CP1 · Shared location matching in v0.1.6
+
+The atlas and official directories use different IDs, scripts and levels.
+A cross-script match could appear only as a suggestion. Manually chosen
+paths disappeared on reload or were indexed by state alone. A later choice
+could also overwrite the path of an unrelated atlas village. All seven live
+directories need scoped comparison, explicit review of uncertainty and a
+way to retain confirmed paths without storing parcel or tenant data.
