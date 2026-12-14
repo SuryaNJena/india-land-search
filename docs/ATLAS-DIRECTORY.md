@@ -93,3 +93,16 @@ flowchart TD
   G --> H[Fill official fields and open sheet]
   G -->|Unresolved RI| I[Keep confirmed parents and ask for RI]
 ```
+
+## CP1 · Selecting a plot in Uttar Pradesh
+
+The UP viewer displays a WMS image. The existing canvas hit test only runs
+for states with local polygons. A tap on the image therefore never requested
+Plot Info. The [official viewer](https://upbhunaksha.gov.in/) uses
+`MapInfo/getPlotAtXY` for this. On 14 December 2026 the centre of the
+village image for 146 / 00766 / 124649 returned plot 261, the same village
+code and a nonempty Plot Info response. No holder data was retained.
+
+The native state picker can also paint the active row in system blue.
+Use the theme for selectable rows where the browser supports a customizable
+select, preserving native interaction and high contrast mode elsewhere.
