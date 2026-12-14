@@ -1,3 +1,4 @@
+import {stateSources} from './state-sources.mjs';
 import {loadBhulekhLocations} from './odisha-live-search.mjs';
 import {geographyFor,readVillageDirectory} from './state-geography.mjs';
 import {runtime} from './runtime.mjs';
@@ -42,7 +43,24 @@ export function mountVillageFinder(root, escape, choose, samplePlace, {onPreview
   const status = root.querySelector('[role="status"]');
   const matches = root.querySelector('.village-results');
   let state = '', revision = 0, delay;
-  let pending;
+  let pending, suggestions=[];
+  function cancel(){
+    pending?.abort();
+    suggestions=[];
+    resolver.replaceChildren();
+  }
+  function commit(place){
+    const saved=rememberPlace(place);
+    chips();
+    choose(saved,getPlaces());
+  }
+  function confirmOfficial(portalCode,{riCode,ri}={}){
+    const match=suggestions.find(p=>p.portalCode===portalCode);
+    if(!match || !root.isConnected)return false;
+    cancel();
+    commit(riCode?{...match,riCode,ri}:match);
+    return true;
+  }
   const getPlaces=()=>samplePlace?[]:selectedPlaces().filter(place=>!state||place.state===state);
   function chips(){
     retained.replaceChildren();
@@ -50,17 +68,15 @@ export function mountVillageFinder(root, escape, choose, samplePlace, {onPreview
       const button=document.createElement('button');
       button.type='button';button.className='button secondary';
       button.textContent=place.village+' ×';button.setAttribute('aria-label','Remove '+place.village);
-      button.onclick=()=>{pending?.abort();resolver.replaceChildren();forgetPlace(placeKey(place));chips();choose(undefined,getPlaces());};
+      button.onclick=()=>{cancel();forgetPlace(placeKey(place));chips();choose(undefined,getPlaces());};
       retained.append(button);
     }
   }
   async function select(place){
     if (!place) return;
     if(samplePlace){choose(place,[place]);return;}
-    pending?.abort();
+    cancel();
     const controller=new AbortController();pending=controller;
-    resolver.replaceChildren();
-    const commit=p=>{const saved=rememberPlace(p);chips();choose(saved,getPlaces());};
     try {
       if(place.state==='Odisha'){
         place=verifiedReference(place);
@@ -82,10 +98,11 @@ export function mountVillageFinder(root, escape, choose, samplePlace, {onPreview
       resolver.textContent='';
       if(match){commit(match);return;}
       resolver.textContent=candidates.length?'Which official village matches?':'Official village link unavailable. You can still view its boundary.';
+      suggestions=candidates;
       for(const p of candidates){
         const button=document.createElement('button');button.type='button';button.className='button secondary';
         button.textContent=p.officialLabel+' ('+p.portalCode+')';
-        button.onclick=()=>{commit(p);resolver.replaceChildren();};
+        button.onclick=()=>confirmOfficial(p.portalCode);
         resolver.append(button);
       }
     }catch(error){if(!controller.signal.aborted && root.isConnected)resolver.textContent=error.message;}
@@ -125,10 +142,17 @@ export function mountVillageFinder(root, escape, choose, samplePlace, {onPreview
   input.onkeydown=event=>{ if (event.key==='Enter') {event.preventDefault();void refresh();} };
   const update=selectedState=>{
     if(state===selectedState)return;
-    pending?.abort();resolver.replaceChildren();
+    cancel();
     state=selectedState;chips();
-    if (input.value) void refresh();
+    const officialOnly=!samplePlace && runtime.hosted && stateSources[state]?.levels && !geographyFor(state)?.catalog;
+    input.parentElement.hidden=Boolean(officialOnly);
+    root.querySelector('summary').textContent=officialOnly?'Choose a village in the official directory':'Find a village by name';
+    if(officialOnly){
+      clearTimeout(delay);revision++;matches.replaceChildren();
+      status.textContent='Open '+(stateSources[state].listOnly?'Official Dag list':'Cadastral map')+' below. Use Find in the official directory to filter each level by English or local spelling.';
+    }else if(input.value)void refresh();
+    else status.textContent='';
   };
-  return Object.assign(update,{select,chips,cancel(){pending?.abort();resolver.replaceChildren();}});
+  return Object.assign(update,{select,chips,cancel,confirmOfficial,stopResolving(){if(!suggestions.length)cancel();}});
 
 }

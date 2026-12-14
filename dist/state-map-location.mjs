@@ -1,3 +1,4 @@
+import {stateSources} from './state-sources.mjs';
 import {geographyKey} from './state-geography.mjs';
 import {villageSpelling,villageSpellingScore} from './village-matching.mjs';
 
@@ -72,15 +73,70 @@ export function officialVillagePath(place) {
   return [district];
 }
 
-export function matchOfficialLocation(options, code, label) {
-  const name=geographyKey(label);
-  const matches=code?options.filter(item=>item.code===code)
-    :name?options.filter(item=>[item.label,...(item.aliases??[])].some(value=>geographyKey(value.replace(/\(\d+\)$/u,''))===name)):[];
+export function savedDirectoryCode(place,state,parents){
+  const path=place?.officialPath;
+  if(place?.state!==state || !Array.isArray(path) || path.length!==stateSources[state]?.levels?.length ||
+    !path.every(code=>typeof code==='string' && /^[a-z0-9]{1,18}$/i.test(code)) ||
+    !parents.every((code,i)=>path[i]===code))return;
+  return path[parents.length];
+}
+
+const labels=item=>[item.label,...(item.aliases??[])].map(s=>s.replace(/\(\d+\)$/u,''));
+const roman=s=>/^[a-z]+$/i.test(s);
+export function matchOfficialLocation(options,code,label,transliterator=globalThis.Sanscript){
+  if(code){
+    const exact=options.filter(item=>item.code===code);
+    return exact.length===1?exact[0]:undefined;
+  }
+  if(!label)return;
+  const query=villageSpelling(label,transliterator);
+  // Only equate different scripts, never merge two similar Latin spellings.
+  const matches=options.filter(item=>labels(item).some(value=>{
+    const candidate=villageSpelling(value,transliterator);
+    return query.original && query.original===candidate.original ||
+      Math.min(query.folded.length,candidate.folded.length)>=4 &&
+      (query.folded===candidate.folded || query.alternate===candidate.folded || candidate.alternate===query.folded) &&
+      roman(query.original)!==roman(candidate.original);
+  }));
   return matches.length===1?matches[0]:undefined;
 }
 
-export function suggestOfficialLocations(options,label,transliterator=globalThis.Sanscript) {
+export function suggestOfficialLocations(options,label,transliterator=globalThis.Sanscript){
   const query=villageSpelling(label,transliterator);
-  return options.map(item=>({item,score:Math.min(...[item.label,...(item.aliases??[])].map(value=>villageSpellingScore(query,villageSpelling(value,transliterator))))}))
+  if(!query.original)return [];
+  return options.map(item=>({item,score:Math.min(...labels(item).map(value=>villageSpellingScore(query,villageSpelling(value,transliterator))))}))
     .filter(result=>Number.isFinite(result.score)).sort((a,b)=>a.score-b.score).slice(0,5).map(result=>result.item);
+}
+
+// Search only menus already opened by this directory. Selections follow the
+// same change handler as the native dropdown, including descendant resets.
+export function mountDirectoryFilter(root,fields){
+  const panel=document.createElement('details');
+  panel.dataset.directoryFilter='';
+  panel.innerHTML='<summary>Find in the official directory</summary><label class="label">Filter loaded choices<input type="search" maxlength="80" placeholder="English or local spelling"></label><div class="actions" role="status"></div>';
+  root.after(panel);
+  const input=panel.querySelector('input'), output=panel.querySelector('[role=status]');
+  function reset(){input.value='';output.replaceChildren();}
+  for(const {select} of fields)select.addEventListener('change',reset);
+  input.oninput=()=>{
+    output.replaceChildren();
+    if(input.value.trim().length<2)return;
+    for(const {select,label,menu} of fields){
+      if(select.disabled || select.parentElement.hidden)continue;
+      const options=menu?.()??Array.from(select.options).filter(o=>o.value).map(o=>({code:o.value,label:o.dataset.label||o.textContent}));
+      for(const row of suggestOfficialLocations(options,input.value)){
+        const button=document.createElement('button');
+        button.type='button';button.className='button secondary';
+        button.textContent=label+' · '+row.label+' ('+row.code+')';
+        button.onclick=()=>{
+          select.value=row.code;
+          if(select.value)select.dispatchEvent(new Event('change',{bubbles:true}));
+          select.focus();
+        };
+        output.append(button);
+      }
+    }
+    if(!output.childElementCount)output.textContent='No close match in the loaded choices. Check the parent location.';
+  };
+  return reset;
 }

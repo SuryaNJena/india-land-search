@@ -43,6 +43,23 @@ directory. Default checks use fictional or recorded fixtures. [Test plan](TEST-P
 | Official lookups | `worker/odisha.mjs` contains shared source adapters. `backend/server.mjs` hosts the Node relay. `backend/locality-index.mjs` stores validated location menus. |
 | Builds and checks | `build-pages.mjs`, `build.mjs`, `tests/`, `scripts/`, `.github/workflows/` |
 
+## Directory matching and reuse
+
+- Declare the official order of levels in `dist/state-sources.mjs`. Supply
+  source codes as strings, including leading zeroes, and preserve local
+  labels and aliases. Atlas IDs and revenue codes are separate namespaces.
+- `dist/village-matching.mjs` creates comparison keys locally using the
+  bundled transliterator. `dist/state-map-location.mjs` limits matches to
+  one menu. A unique exact name, alias or equivalent cross-script spelling
+  can advance. Prefixes and edit-distance matches remain suggestions.
+- `dist/state-maps.mjs` saves a complete `officialPath` with its village in
+  `dist/shared-villages.mjs`. Recheck each code under the same parent
+  before going deeper. Never replace an absent saved ID by name. Odisha
+  instead verifies Bhulekh codes and the separate BhuNaksha RI menu.
+- Keep location storage separate from Plot Info and names. Test collisions,
+  branch changes, missing IDs, reload and switching between two villages.
+  See the [flow diagrams](ATLAS-DIRECTORY.md) and [test plan](TEST-PLAN.md).
+
 ## Runtime and data boundaries
 
 | Build | Live lookup path | Storage |
@@ -57,6 +74,12 @@ The OCI relay exposes `GET /healthz` and validates JSON POST routes below
 sheet lists, parcel geometry, layer metadata, or exact Plot Info. `ror` returns
 an official report page or the plot schedule. See the [source interface
 reference](ODISHA-OFFICIAL-INTERFACES.md) and [data licences](DATA-SOURCES.md).
+
+The shared `POST /api/state-maps` route accepts a state and ordered string
+levels. For UP, send either a plot number or a native map point as
+`point: [x, y]`. Reject mixed requests and verify the returned village and
+parcel before asking for Plot Info. The coordinates come from the displayed
+WMS extent and the image rectangle.
 
 ## Live parcel scan
 

@@ -35,7 +35,7 @@ flowchart LR
 | Bihar | In-app village maps, highlighting by exact plot number, and Plot Info. | Complete the holder-name search and security code on BiharBhumi. The automated name-to-map join is still unverified. |
 | Jharkhand | Official Jharbhoomi Register-II and BhuNaksha links. | The BhuNaksha map and parcel responded in Windows with ordinary OS TLS. The relay's Node TLS rejects the map host. Jharbhoomi requires user verification. |
 | Rajasthan | Official Apna Khata and BhuNaksha links. | Apna Khata requires permission to reproduce its contents. The official public viewer returned 503 during testing. |
-| Uttar Pradesh | In-app official village map image and exact plot highlight, with Plot Info and UP Bhulekh handoff. | The public raster path supports one plot highlight at a time. Bulk vector geometry and the name-to-map join remain unverified. |
+| Uttar Pradesh | Tap the village map image or enter a plot number for a highlight, Plot Info and UP Bhulekh handoff. | The public raster path supports one plot highlight at a time. Bulk vector geometry and the name-to-map join remain unverified. |
 
 Manual source checks used Adhchara in Chhattisgarh, Azamnagar in Bihar, Barkani
 in Jharkhand, and Akbarpur in Uttar Pradesh. The relay does not index owners.

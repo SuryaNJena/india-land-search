@@ -3,14 +3,11 @@ import {drawMap,newSheetView,zoomSheetView} from './maps.mjs';
 import {runtime} from './runtime.mjs';
 import {portals} from './portals.mjs';
 import {mountVillageFinder} from './village-finder.mjs';
-import {placeKey,selectedPlaces} from './shared-villages.mjs';
+import {placeKey,selectedPlaces,rememberPlace,forgetPlace} from './shared-villages.mjs';
 import {geographyFor} from './state-geography.mjs';
-import {findChildBranch,matchOfficialLocation,officialVillagePath,suggestOfficialLocations} from './state-map-location.mjs';
+import {mountDirectoryFilter,savedDirectoryCode,findChildBranch,matchOfficialLocation,officialVillagePath,suggestOfficialLocations} from './state-map-location.mjs';
 import {mountLocationAtlas} from './location-atlas.mjs';
 import {stateSources,stateSourcePath} from './state-sources.mjs';
-
-// Only keep public directory paths in this tab. Recheck every code on remount.
-const recentPaths=new Map();
 
 export function statePortalLinks(state,tag) {
   if (!Object.hasOwn(stateSources,state)) return '';
@@ -35,7 +32,7 @@ function upRaster({gis,crs,bbox,width,height},id) {
   return url.href;
 }
 
-export function mountStateMaps(root,{escape,tag,initialState,mode,onState,embedded=false,selection}) {
+export function mountStateMaps(root,{escape,tag,initialState,mode,onState,onPlace,embedded=false,selection}) {
   const get=selector=>root.querySelector(selector);
   let active,map,view,hits,selected,loadRequest,plotRequest;
   const panel=root;
@@ -51,6 +48,7 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState,embedd
       <p class="actions">${links}</p>
       ${source?.modern?'<p>'+escape(source.reason)+'</p>':''}
       <label class="label active-village" data-active-village hidden>Active village<select></select></label>
+      <button type="button" class="plain-link" data-remove-active hidden>Remove active village</button>
       ${geography?.catalog&&!embedded?'<details class="live-location" data-state-villages></details>':''}`+(live?`
       <details class="live-location" data-state-location><summary>Official location</summary>
         <div data-state-levels class="toolbar"></div>
@@ -83,21 +81,34 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState,embedd
     const activePicker=activeVillage.querySelector('select');
     const atlasRoot=get('[data-state-atlas]'), finderRoot=get('[data-state-villages]');
     const atlas=atlasRoot?mountLocationAtlas(atlasRoot,{onChoose:chosen=>finder?.select(chosen),onState,onDistrict:chosen=>{finder?.cancel();showActivePlace(chosen);}}):null;
-    function showActivePlace(candidate) {
-      place=candidate;
+    const remove=get('[data-remove-active]');
+    function refreshPicker(){
+      remove.hidden=embedded || Boolean(finderRoot) || !place?.village;
       const choices=chosenPlaces();
       activeVillage.hidden=choices.length<2;
       activePicker.replaceChildren(...choices.map(item=>new Option([item.village,item.tehsil,item.district].filter(Boolean).join(' · '),placeKey(item))));
       activePicker.value=place?.village?placeKey(place):'';
+    }
+    function showActivePlace(candidate,notify=false) {
+      place=candidate;
+      refreshPicker();
+      if(notify)onPlace?.(place);
       if(!place || place.village)atlas?.show(place?[place]:[],state);
       changeVillage?.();
     }
-    activePicker.onchange=()=>showActivePlace(chosenPlaces().find(item=>placeKey(item)===activePicker.value));
+    activePicker.onchange=()=>{
+      const chosen=chosenPlaces().find(item=>placeKey(item)===activePicker.value);
+      if(chosen)showActivePlace(rememberPlace(chosen),true);
+    };
+    remove.onclick=()=>{
+      forgetPlace(placeKey(place));
+      showActivePlace(chosenPlaces().at(-1),true);
+    };
     if (finderRoot) {
       finderRoot.open=!place;
       finder=mountVillageFinder(finderRoot,escape,(chosen,all)=>{
         const retained=place && all.find(item=>placeKey(item)===placeKey(place));
-        showActivePlace(chosen??retained??all.at(-1));
+        showActivePlace(chosen??retained??all.at(-1),true);
       },undefined,{onFilter:rows=>atlas?.show(rows.length?rows:chosenPlaces(),state)});
       finder(state);
     }
@@ -142,10 +153,10 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState,embedd
       }
       return menus.get(key);
     };
-    const pathKey=()=>state+'/'+(place?.village?placeKey(place):place?.district||'');
-    let followPlace=true;
+    let followPlace=true,linked=Boolean(place?.village),pendingReview=[];
+    const loaded=[];
     changeVillage=()=>{
-      followPlace=true;
+      followPlace=true;linked=Boolean(place?.village);
       levels.length=0;
       next(0);
     };
@@ -159,6 +170,28 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState,embedd
       wrapper.append(label,select);wrapper.hidden=true;labels.append(wrapper);
       return select;
     });
+    const resetFilter=mountDirectoryFilter(labels,selectors.map((select,i)=>({
+      select,label:source.levels[i],menu:()=>loaded[i]??[]
+    })));
+    function savePath(){
+      const at=(...names)=>selectors[source.levels.findIndex(name=>names.includes(name))]?.selectedOptions[0]?.textContent;
+      const officialPath=levels.slice();
+      const existing=chosenPlaces().find(p=>p.officialPath?.join('/')===levels.join('/'));
+      const target=linked?place:existing??{
+        state,id:'directory/'+levels.join('/'),district:at('District'),
+        tehsil:at('Tehsil','Taluka','Circle'),ri:at('Revenue circle'),village:at('Village','Mauza')
+      };
+      if(!target?.village)return;
+      const changed=place!==target || !place?.officialPath;
+      place=rememberPlace({...target,officialPath});
+      linked=true;
+      refreshPicker();
+      finder?.chips();
+      if(changed){
+        atlas?.show([place],state);
+        onPlace?.(place);
+      }
+    }
     function redraw() {
       hits=drawMap(canvas,map.features,map.gis,result,{view,labels:view.zoom>=2,selected,selectionFill:true});
     }
@@ -179,6 +212,7 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState,embedd
     async function next(index) {
       loadRequest?.abort();plotRequest?.abort();
       const controller=loadRequest=new AbortController();
+      resetFilter();loaded.length=index;pendingReview=[];
       frame.hidden=detail.hidden=true;
       for (const select of selectors.slice(index)) {select.parentElement.hidden=true;select.replaceChildren();}
       const names=selectors.slice(0,index).map(select=>select.selectedOptions[0]?.textContent).filter(Boolean);
@@ -189,7 +223,7 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState,embedd
       load.hidden=index!==selectors.length;
       status.textContent='';
       if (index===selectors.length) {
-        recentPaths.set(pathKey(),levels.slice());
+        try{savePath();}catch(error){status.textContent=error.message;return;}
         if (mode==='maps') await load.onclick();
         return;
       }
@@ -197,6 +231,7 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState,embedd
       try {
         const options=await readMenu(levels,controller);
         if (!isCurrent(controller)) return;
+        loaded[index]=options;
         const select=selectors[index];
         select.replaceChildren(new Option('Choose '+source.levels[index].toLowerCase(),''),...options.map(item=>new Option(item.label,item.code)));
         select.parentElement.hidden=false;
@@ -206,8 +241,9 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState,embedd
           ['Tehsil','Taluka','Circle'].includes(label)?place?.tehsil:
           ['Mauza','Village'].includes(label)?place?.village:'';
         const review=[];
-        const previous=recentPaths.get(pathKey());
-        const code=previous && levels.every((part,i)=>previous[i]===part)?previous[index]:officialVillagePath(place)[index];
+        const previous=linked?savedDirectoryCode(place,state,levels):undefined;
+        const census=state==='Uttar Pradesh' && label==='Village' && /^\d{6}$/.test(place?.id)?place.id:undefined;
+        const code=previous || census || officialVillagePath(place)[index];
         let matched=followPlace?matchOfficialLocation(options,code,name):undefined;
         if(followPlace && place?.village && !matched && !code){
           if(label==='Subdivision' || label==='Revenue circle'){
@@ -216,9 +252,6 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState,embedd
             status.textContent='Checking official '+label.toLowerCase()+' choices…';
             matched=await findChildBranch(options,child,parent=>readMenu([...levels,parent],controller),controller.signal,undefined,review);
             if(!isCurrent(controller))return;
-          }else if(state==='Uttar Pradesh' && label==='Village'){
-            // Match the census village identifier only inside the selected district and tehsil.
-            matched=matchOfficialLocation(options,place.id);
           }else if(state==='Uttar Pradesh' && label==='Tehsil'){
             if(place.tehsil===place.district){
               const district=selectors[0].selectedOptions[0]?.textContent;
@@ -231,7 +264,7 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState,embedd
             }
           }
         }
-        if(options.length===1 && ['Survey type','Map instance','Sheet'].includes(label) && place?.village)matched=options[0];
+        if(followPlace && !code && options.length===1 && ['Survey type','Map instance','Sheet'].includes(label) && place?.village)matched=options[0];
         if (matched) {
           select.value=matched.code;
           levels.push(select.value);
@@ -240,10 +273,11 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState,embedd
           locationDetails.open=true;
           if (place && options.length && (place.village || label==='District')) {
             status.textContent='Confirm the official '+label.toLowerCase()+' for '+(place.village||place.district)+'.';
-            for(const candidate of review.length?review.slice(0,5):suggestOfficialLocations(options,name)) {
+            pendingReview=review.length?review.slice(0,5):suggestOfficialLocations(options,name);
+            for(const candidate of pendingReview) {
               const button=document.createElement('button');
               button.type='button';button.className='button secondary';
-              button.textContent='Use '+candidate.label;
+              button.textContent='Use '+candidate.label+' ('+candidate.code+')';
               button.onclick=()=>{select.value=candidate.code;select.onchange();};
               suggestions.append(button);
             }
@@ -254,8 +288,10 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState,embedd
       }
     }
     selectors.forEach((select,i)=>select.onchange=()=>{
-      recentPaths.delete(pathKey());
-      followPlace=['Category','Survey type','Map instance','Subdivision','Revenue circle','Tehsil','Circle','Taluka'].includes(source.levels[i]);
+      // A different directory branch must not rewrite an existing atlas village.
+      if(i<levels.length && levels[i]!==select.value || i>=levels.length && !pendingReview.some(row=>row.code===select.value) &&
+        ['District','Village','Mauza'].includes(source.levels[i]))linked=false;
+      followPlace=linked;
       levels.length=i;
       if (select.value) {levels.push(select.value);next(i+1);}
       else next(i);
@@ -281,7 +317,7 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState,embedd
           raster.style.maxWidth=map.width+'px';
           rasterImage.width=map.width;rasterImage.height=map.height;
           rasterImage.src=upRaster(map);
-          status.textContent='Official UP BhuNaksha village map';
+          status.textContent='Official UP BhuNaksha village map · Tap a parcel or enter a plot number for Plot Info.';
         } else {
           redraw();
           status.textContent=map.features.length+(map.features.length===1?' parcel':' parcels')+' · Official BhuNaksha';
@@ -289,6 +325,35 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState,embedd
       } catch (error) {
         if (isCurrent(controller)) status.textContent=error.message;
       } finally {load.disabled=false;}
+    };
+    async function lookupUp(query){
+      plotRequest?.abort();
+      detail.hidden=overlay.hidden=true;
+      overlay.removeAttribute('src');
+      const controller=plotRequest=new AbortController();
+      highlight.textContent='Loading official Plot Info…';
+      try {
+        const value=await requestStateMap({state,levels,...query},controller.signal);
+        if (!isCurrent(controller)) return;
+        if (value.gis!==map.gis) throw Error('The official lookup returned a different village.');
+        form.elements.plots.value=value.plot;
+        overlay.src=upRaster(map,value.id);overlay.hidden=false;
+        highlight.textContent='Plot '+value.plot+' selected.';
+        detail.hidden=false;
+        detail.innerHTML='<h3>Plot '+escape(value.plot)+'</h3><pre>'+escape(value.info)+'</pre>'+tag(value.record,'Open UP Bhulekh');
+      } catch (error) {
+        if (isCurrent(controller)) highlight.textContent=error.message;
+      }
+    }
+    if(source.plotOnly)rasterImage.onclick=event=>{
+      if(!rasterImage.naturalWidth || !rasterImage.complete || frame.hidden)return;
+      // WMS images start at the top left. Native northing increases upwards.
+      const rect=rasterImage.getBoundingClientRect();
+      const u=(event.clientX-rect.left)/rect.width,v=(event.clientY-rect.top)/rect.height;
+      if(!(u>=0 && u<=1 && v>=0 && v<=1))return;
+      const [west,south,east,north]=map.bbox;
+      form.elements.plots.value='';
+      void lookupUp({point:[west+u*(east-west),north-v*(north-south)]});
     };
     dagSelect.onchange=()=>{form.elements.plots.value=dagSelect.value;if(dagSelect.value) form.requestSubmit();};
     form.onsubmit=async event=>{
@@ -308,20 +373,7 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState,embedd
         if (terms.size!==1 || !/^\d{1,12}(?:\/\d{1,12}){0,5}$/.test([...terms][0]??'')) {
           highlight.textContent='Enter one plot number.';return;
         }
-        const controller=plotRequest=new AbortController();
-        highlight.textContent='Loading official Plot Info…';
-        try {
-          const value=await requestStateMap({state,levels,plot:[...terms][0]},controller.signal);
-          if (!isCurrent(controller)) return;
-          if (value.gis!==map.gis) throw Error('The official lookup returned a different village.');
-          overlay.src=upRaster(map,value.id);overlay.hidden=false;
-          highlight.textContent='Plot '+value.plot+' selected.';
-          detail.hidden=false;
-          detail.innerHTML='<h3>Plot '+escape(value.plot)+'</h3><pre>'+escape(value.info)+'</pre>'+tag(value.record,'Open UP Bhulekh');
-        } catch (error) {
-          if (isCurrent(controller)) highlight.textContent=error.message;
-        }
-        return;
+        return lookupUp({plot:[...terms][0]});
       }
       const found=map.features.filter(feature=>terms.has(feature.properties.kide));
       selected=undefined;result.clear();

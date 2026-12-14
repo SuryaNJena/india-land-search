@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.6
+
+- Choose an official location once and reuse it across four views in all seven live directories. Filter loaded choices in English or local script and review ambiguous matches.
+- Fix the Odia spelling comparison that caused an extra confirmation for Balipada. Reuse the verified RI and sheet menu.
+- Tap an Uttar Pradesh parcel on Home or Village maps for its highlight and Plot Info. Typed plot numbers still work.
+- Match supported dropdowns to the Field Panorama theme and handle viewport changes during navigation.
+- Carry forward the district-to-directory handoff and optional Odisha village tenant browser from PR #34.
+
 ## v0.1.5
 
 - Add Maharashtra live urban and rural directories, native vector maps and exact parcel selection with official area and available owner text. The relay initializes only an ordinary anonymous session.

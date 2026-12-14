@@ -1,5 +1,5 @@
 import {normalize} from './core.mjs';
-import {villageSpelling,villageSpellingScore} from './village-matching.mjs';
+import {odiaDirectoryText,villageSpelling,villageSpellingScore} from './village-matching.mjs';
 
 const storageKey='india-land-search.selected-villages.v1';
 const verified=/^[1-9]\d{0,2}-[1-9]\d{0,2}-[1-9]\d{0,4}$/;
@@ -13,8 +13,8 @@ export function placeKey(place){
   return [state,...locality,id].join('/');
 }
 function compact(place) {
-  const {id,lgd,village,local,aliases,tehsil,district,ri,state='Odisha',riCode,portalCode,districtCode,center}=place;
-  return {id,lgd,village,local,aliases,tehsil,district,ri,state,riCode,portalCode,districtCode,center};
+  const {id,lgd,village,local,aliases,tehsil,district,ri,state='Odisha',riCode,portalCode,districtCode,center,officialPath}=place;
+  return {id,lgd,village,local,aliases,tehsil,district,ri,state,riCode,portalCode,districtCode,center,...(officialPath?{officialPath} : {})};
 }
 try {
   const current=localStorage.getItem(storageKey);
@@ -42,7 +42,10 @@ export function lookupPlace(place){
 }
 const word=s=>normalize(s??'').normalize('NFKC').replace(/[\s.()’'_-]/gu,'');
 function latin(s){
-  if (/[\u0b01-\u0b7f]/u.test(s) && globalThis.Sanscript) s=globalThis.Sanscript.t(s,'oriya','iso');
+  if (/[\u0b01-\u0b7f]/u.test(s)) {
+    if(!globalThis.Sanscript)return word(s);
+    s=globalThis.Sanscript.t(odiaDirectoryText(s),'oriya','iso');
+  }
   return word(s.normalize('NFD').replace(/\p{M}/gu,''));
 }
 // Names from the district polygons and the LGD snapshot, keyed by Bhulekh district.

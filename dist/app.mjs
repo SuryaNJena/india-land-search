@@ -6,7 +6,7 @@ import {download,localStore,savedLookupStore,zipWorkspace,importFile,exportWorkb
 import {drawMap,makeMapPDF,colours} from './maps.mjs';
 import {portals,directoryURL} from './portals.mjs';
 import {mountOfficialOdisha} from './official-odisha.mjs';
-import {homeNameDraft,renderHomeSearch,useNameDraft} from './home-search.mjs';
+import {homeNameDraft,renderHomeSearch,useNameDraft,useOfficialPlace} from './home-search.mjs';
 import {mountNameLibrary} from './name-library.mjs';
 import {assignImportState} from './search.mjs';
 import {mountOdishaLookup} from './odisha-lookup.mjs';
@@ -190,10 +190,11 @@ function mountOfficialLookup(mode) {
     other.hidden=!root.hidden;
     root.replaceChildren();
     other.replaceChildren();
-    if (root.hidden) mountStateMaps(other,{escape,tag,initialState:officialState,mode,onState:state=>{
+    const onPlace=place=>useOfficialPlace(officialState,place);
+    if (root.hidden) mountStateMaps(other,{escape,tag,initialState:officialState,mode,onPlace,onState:state=>{
       if (state && state!==picker.value) {picker.value=state;mount();}
     }});
-    else mountOdishaLookup(root,mode,{escape,tag,onState:state=>{if(state && state!==picker.value){picker.value=state;mount();}},onSave:saveLookup,onRevenue:openRevenue,initial:officialState===initialState?initial:undefined});
+    else mountOdishaLookup(root,mode,{escape,tag,onPlace,onState:state=>{if(state && state!==picker.value){picker.value=state;mount();}},onSave:saveLookup,onRevenue:openRevenue,initial:officialState===initialState?initial:undefined});
   };
   picker.onchange=mount;
   mount();
@@ -419,6 +420,8 @@ function renderPage() {
   try {
     const transition = document.startViewTransition(() => render());
     const done = () => { if (token === pageTransitionToken) viewTransitioning = false; };
+    // A viewport resize can skip the animation while the render still succeeds.
+    transition.ready.catch(() => {});
     transition.finished.then(done, done);
     return (transition.updateCallbackDone ?? transition.finished).catch(() => {});
   } catch {

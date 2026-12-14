@@ -580,11 +580,13 @@ export function makeStateMapReader(fetcher=fetch) {
     }
     return mapResponseText(response,limit);
   }
-  return async ({state,levels=[],map=false,plot,parcelId}={})=>{
+  return async ({state,levels=[],map=false,plot,parcelId,point}={})=>{
     const source=Object.hasOwn(stateSources,state)?stateSources[state]:null;
     if (!source?.mapState || !Array.isArray(levels) || levels.length>source.levels.length ||
         !levels.every(code=>typeof code==='string' && (source.listOnly ? /^\d{1,15}$/.test(code) : source.modern ? /^[a-z0-9]{1,18}$/i.test(code) : /^[a-z0-9]{1,10}$/i.test(code))) ||
-        (map || plot!==undefined) && levels.length!==source.levels.length ||
+        (map || plot!==undefined || point!==undefined) && levels.length!==source.levels.length ||
+        point!==undefined && (state!=='Uttar Pradesh' || map || plot!==undefined ||
+          !Array.isArray(point) || point.length!==2 || !point.every(n=>Number.isFinite(n) && Math.abs(n)<=3e7)) ||
         plot!==undefined && (typeof plot!=='string' || !/^\d{1,12}(?:\/\d{1,12}){0,5}$/.test(plot)) ||
         parcelId!==undefined && (!source.multiPlot || plot===undefined || typeof parcelId!=='string' || !/^[A-Za-z0-9_-]{1,80}$/.test(parcelId))) {
       throw new PortalError('Choose a supported state and complete the official location fields.',400);
@@ -680,7 +682,7 @@ export function makeStateMapReader(fetcher=fetch) {
     if (source.plotOnly) {
       const base=new URL('/bhunakshaserver/',source.map);
       const level=levels.length+1;
-      if (levels.some(code=>!/^\d+$/.test(code)) || (!map && plot===undefined && level>source.levels.length)) {
+      if (levels.some(code=>!/^\d+$/.test(code)) || (!map && plot===undefined && !point && level>source.levels.length)) {
         throw new PortalError('Choose a location and a plot number.',400);
       }
       const gis=levels.join('');
@@ -693,18 +695,24 @@ export function makeStateMapReader(fetcher=fetch) {
         const width=Math.max(1,Math.round((xmax-xmin)*scale)), height=Math.max(1,Math.round((ymax-ymin)*scale));
         return {gis,crs,bbox:[xmin,ymin,xmax,ymax],width,height};
       }
-      if (plot===undefined) {
+      if (plot===undefined && !point) {
         const rows=JSON.parse(await read(new URL('masterdata/levelvalue',base),{level:String(level),codes:levels.join(',')}));
         if (!Array.isArray(rows)) throw new PortalError('UP BhuNaksha did not return the location menu.',502);
         const options=rows.flatMap(row=>/^\d{1,10}$/.test(row?.code??'') && typeof row.value==='string'
           ? [{code:row.code,label:row.value.slice(0,150)}] : []);
         return {options};
       }
-      const parcel=JSON.parse(await read(new URL('MapInfo/getPlotByPlotNo',base),{giscode:gis,plotno:plot}));
-      if (!parcel?.id || normalizeMapNumber(parcel.kide)!==normalizeMapNumber(plot)) {
+      const target=point?'getPlotAtXY':'getPlotByPlotNo';
+      const params=point?{giscode:gis,x:point[0],y:point[1],plotno:''}:{giscode:gis,plotno:plot};
+      const raw=await read(new URL('MapInfo/'+target,base),params);
+      const parcel=raw.trim()?JSON.parse(raw):null;
+      if (!parcel?.id || !/^[a-z0-9_-]{1,100}$/i.test(parcel.id) ||
+          (point || parcel.bhucode!=null) && String(parcel.bhucode)!==gis ||
+          !/^\d{1,12}(?:\/\d{1,12}){0,5}$/.test(String(parcel.kide)) ||
+          !point && normalizeMapNumber(parcel.kide)!==normalizeMapNumber(plot)) {
         throw new PortalError('UP BhuNaksha did not find that parcel.',404);
       }
-      const info=plotText(await read(new URL('MapInfo/getPlotInfo',base),{gisCode:gis,plotNo:plot},128*1024,true));
+      const info=plotText(await read(new URL('MapInfo/getPlotInfo',base),{gisCode:gis,plotNo:point?String(parcel.kide):plot},128*1024,true));
       if (!info) throw new PortalError('UP BhuNaksha did not return Plot Info for this parcel.',404);
       return {gis,id:String(parcel.id),plot:String(parcel.kide),info,record:source.records};
     }

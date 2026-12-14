@@ -31,3 +31,13 @@ The challenge demo uses fictional ownership records. See the [data sources](DATA
 - [x] 108 offline tests, extracted ZIP smoke, Chromium regression and OCI build check passed before release review.
 - [x] Update README coverage, BRD/TRD baseline, source contracts, attribution, guides and evidence.
 - [ ] After merge, check GitHub Pages, OCI and Sites against the merged revision; publish tag and verify portable asset.
+
+## v0.1.6 · Shared village selection
+
+- [x] Verify local-script matching, duplicate names, partial menus and stale codes.
+- [x] Check UP image selection and Odisha automatic RI resolution.
+- [x] Exercise all seven live directory flows with synthetic browser fixtures.
+- [x] Update the support summary, user instructions, implementation notes and tests.
+
+For publication, check the PR workflows and the merged Pages and OCI builds.
+Publish the matching Sites source, then verify the tagged portable asset.

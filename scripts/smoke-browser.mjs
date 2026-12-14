@@ -745,6 +745,9 @@ try {
   assert.deepEqual(await page.locator('[data-odisha-field]').evaluateAll(nodes=>nodes.map(n=>n.value)),['19','3','8','79']);
   await page.locator('[data-alternate]>summary').click();
   if(evidence)await page.locator('[data-odisha-lookup]').screenshot({path:resolve(evidence,'15-kapaleswar-directory.png')});
+  // Start this matrix without earlier manual paths from the isolated source tests.
+  await page.evaluate(()=>localStorage.clear());
+  await page.goto(url.href);
   const fixtures={
     Goa:[['01','North Goa'],['30010002','Bardez'],['40113000','Aldona'],['000VILLAGE','Village sheet']],
     Bihar:[['07','Araria'],['02','Forbesganj'],['08','Narpatganj'],['0696','Ajitnagar(235)'],['SS','Special Survey'],['00','First map'],['00','00']],
@@ -754,8 +757,14 @@ try {
   };
   await page.route('https://upbhunaksha.gov.in/**',route=>route.fulfill({contentType:'image/png',path:resolve(folder,'favicon.png')}));
   await page.route('**/api/state-maps',route=>{
-    const {state,levels,map}=route.request().postDataJSON();
+    const {state,levels,map,point,plot}=route.request().postDataJSON();
     const menu=fixtures[state];
+    if(state==='Uttar Pradesh' && (point || plot)){
+      if(point){
+        assert.ok(Math.abs(point[0]-1.25)<.025 && Math.abs(point[1]-1.75)<.025);
+      }else assert.equal(plot,'262');
+      return route.fulfill({json:{gis:levels.join(''),id:'sample-id',plot:plot??'261',info:'Sample area',record:'https://upbhulekh.gov.in/'}});
+    }
     if(menu){
       assert.deepEqual(levels,menu.slice(0,levels.length).map(item=>item[0]));
       if(map){
@@ -789,6 +798,20 @@ try {
   assert.deepEqual(await page.locator('[data-state-levels] select').evaluateAll(nodes=>nodes.map(n=>n.value)),['41','08','03','289']);
   assert.equal(await page.locator('a[href^="/signin-with-chatgpt"]').count(),0);
   if (evidence)await page.locator('#other-state-sources').screenshot({path:resolve(evidence,'16-cg-live-map.png')});
+  async function checkUpTap(panel){
+    const image=panel.locator('[data-state-raster] img').first();
+    await image.evaluate(img=>img.decode());
+    const {width,height}=await image.boundingBox();
+    await image.click({position:{x:width/4,y:height/4}});
+    const detail=panel.locator('[data-state-plot]');
+    await detail.filter({hasText:'Plot 261'}).waitFor();
+    assert.match(await detail.textContent(),/Sample area/);
+    assert.match(await panel.locator('[data-state-overlay]').getAttribute('src'),/plot_id=sample-id/);
+    const number=panel.locator('[name=plots]');
+    assert.equal(await number.inputValue(),'261');
+    await number.fill('262');await number.press('Enter');
+    await detail.filter({hasText:'Plot 262'}).waitFor();
+  }
   for(const [state,menu] of Object.entries(fixtures)){
     await click('Home');
     await page.locator('#home-search-form [name=state]').selectOption(state);
@@ -798,14 +821,144 @@ try {
       await page.locator('#village-finder [data-village]').filter({hasText:state==='Bihar'?'Narpatganj':'Agra'}).first().click();
     }else{
       await home.locator('summary').first().click();
-      for(const [i,[code]] of menu.entries())await home.locator('[data-state-levels] select').nth(i).selectOption(code);
+      for(const [i,[code]] of menu.entries()){
+        const field=home.locator('[data-state-levels] select').nth(i);
+        if(state==='Maharashtra' && i===1){
+          await field.locator('option[value="05"]').waitFor({state:'attached'});
+          await home.locator('[data-directory-filter] summary').click();
+          await home.locator('[data-directory-filter] input').fill('अकोला');
+          await home.locator('[data-directory-filter] button').filter({hasText:'Akola'}).click();
+          assert.equal(await field.inputValue(),code);
+        }else await field.selectOption(code);
+      }
     }
     const selector=state==='Assam'?'[data-state-dag-list]':state==='Uttar Pradesh'?'[data-state-raster]':'[data-state-canvas-box] canvas';
     await home.locator(selector).waitFor();
+    if(state==='Uttar Pradesh'){
+      await checkUpTap(home);
+      const picker=page.locator('#home-search-form [name=state]');
+      if(await picker.evaluate(()=>CSS.supports('appearance','base-select') && !matchMedia('(forced-colors:active)').matches)){
+        assert.equal(await picker.evaluate(el=>getComputedStyle(el).appearance),'base-select');
+        await picker.click();
+        const option=picker.locator('option').filter({hasText:/^Manipur$/});
+        await option.hover();
+        assert.equal(await option.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(163, 55, 98)');
+        if(evidence)await page.screenshot({path:resolve(evidence,'18-state-picker.png')});
+        await page.keyboard.press('Escape');
+      }
+    }
     await click('Village maps');
     await page.locator('#other-state-sources '+selector).waitFor();
-    assert.deepEqual(await page.locator('#other-state-sources [data-state-levels] select').evaluateAll(nodes=>nodes.map(n=>n.value)),menu.map(item=>item[0]));
+    if(state==='Uttar Pradesh')await checkUpTap(page.locator('#other-state-sources'));
+    for(const tab of ['Plot records','Records of Rights']){
+      await click(tab);
+      await page.locator(tab==='Plot records'?'#view[data-page=plots]':'#view[data-page=ror]').waitFor();
+      await page.locator('#other-state-sources [data-state-load]:visible').waitFor();
+      assert.equal(await page.locator('#official-state').inputValue(),state);
+      assert.deepEqual(await page.locator('#other-state-sources [data-state-levels] select').evaluateAll(nodes=>nodes.map(n=>n.value)),menu.map(item=>item[0]));
+    }
+    await click('Home');
+    await page.locator('#home-directory '+selector).waitFor();
+    if(state==='Maharashtra'){
+      await page.reload();
+      await page.locator('#home-directory '+selector).waitFor();
+      assert.equal(await page.locator('#home-search-form [name=village]').inputValue(),'Village');
+    }
+    assert.deepEqual(await page.locator('#home-directory [data-state-levels] select').evaluateAll(nodes=>nodes.map(n=>n.value)),menu.map(item=>item[0]));
   }
+  // Manual choices survive a state switch. Do not substitute a same-name village for a retired ID.
+  let retired=false;
+  await page.route('**/api/state-maps',route=>{
+    const {state,levels,map}=route.request().postDataJSON();
+    if(state!=='Assam')return route.fallback();
+    if(map)return route.fulfill({json:{gis:levels[2],plots:[{plot:'1',info:'Sample'}],sourceCount:1}});
+    const choices=[[['02','Dhubri']],[['020101','Dhubri Circle']],
+      [['020101010810001','Rouwa'],[retired?'020101010810003':'020101010810002','Guwahati']]];
+    return route.fulfill({json:{options:choices[levels.length].map(([code,label])=>({code,label}))}});
+  });
+  await page.locator('#home-search-form [name=state]').selectOption('Assam');
+  await page.locator('#home-directory [data-state-dag-list]').waitFor();
+  const official=page.locator('#home-directory [data-state-location]');
+  await official.locator('summary').first().click();
+  await official.locator('[data-directory-filter] summary').click();
+  await official.locator('[data-directory-filter] input').fill('গুৱাহাটী');
+  if(evidence)await official.screenshot({path:resolve(evidence,'19-local-directory.png')});
+  await official.getByRole('button',{name:/Guwahati/}).click();
+  await page.locator('#home-directory [data-state-dag-list]').waitFor();
+  const active=page.locator('#home-directory [data-active-village] select');
+  assert.equal(await active.locator('option').count(),2);
+  await active.selectOption({index:0});
+  await page.locator('#home-directory [data-state-dag-list]').waitFor();
+  await click('Village maps');
+  await page.locator('#other-state-sources [data-state-dag-list]').waitFor();
+  assert.equal(await page.locator('[aria-label=Village]').inputValue(),'020101010810001');
+  await page.locator('[data-active-village] select').selectOption({index:0});
+  await page.locator('#other-state-sources [data-state-dag-list]').waitFor();
+  assert.equal(await page.locator('[aria-label=Village]').inputValue(),'020101010810002');
+  retired=true;
+  await click('Home');
+  await page.locator('#home-directory [data-state-status]').filter({hasText:'Confirm the official village'}).waitFor();
+  assert.equal(await page.locator('#home-directory [aria-label=Village]').inputValue(),'');
+  assert.equal(await page.locator('#home-directory [data-state-dag-list]').isVisible(),false);
+  // Balipada: a single resolved path fills both official forms and travels between tabs.
+  for(const endpoint of ['locations','map-locations','maps'])await page.unroute('**/api/odisha/'+endpoint);
+  const ganjam={'':[['5','ଗଂଜାମ']],'5':[['23','କୁକୁଡ଼ାଖଣ୍ଡି']],'5-23':[['26','ବାଲିପଡ଼ା']],'5-23-26':[['6','ବାଲିପଡ଼ା']]};
+  const circle={...ganjam,'5-23':ganjam['5-23-26'],'5-23-6':ganjam['5-23']};
+  const menuCalls=[];
+  for(const [key,menu] of [['locations',ganjam],['map-locations',circle]]){
+    await page.route('**/api/odisha/'+key,route=>{
+      const {location}=route.request().postDataJSON();
+      menuCalls.push(key+'/'+location);
+      return route.fulfill({json:{options:menu[location].map(([code,label])=>({code,label}))}});
+    });
+  }
+  await page.route('**/api/odisha/maps',route=>{
+    const {location,sheet}=route.request().postDataJSON();
+    assert.equal(location,'5-23-26-6');
+    return route.fulfill({json:sheet?{sheet,gis:'05230602601',features}:{sheets:['01','02','03','04','05','06']}});
+  });
+  async function chooseBalipada(){
+    await page.evaluate(()=>localStorage.clear());
+    await page.goto(url.href);
+    await page.locator('#home-search-form [name=state]').selectOption('Odisha');
+    await page.locator('#village-finder input').fill('Balipada');
+    await page.locator('#village-finder [data-village]').filter({hasText:'Kukudakhandi'}).first().click();
+  }
+  const checkDirectory=async expected=>{
+    await page.waitForFunction(()=>document.querySelector('[data-odisha-field="villageCode"]')?.value==='26');
+    for(const selector of ['[data-odisha-code]','[data-odisha-field]']){
+      assert.deepEqual(await page.locator(selector).evaluateAll(nodes=>nodes.map(node=>node.value)),expected);
+    }
+  };
+  await chooseBalipada();
+  await page.locator('#home-directory #bhu-canvas').waitFor();
+  await checkDirectory(['5','23','6','26']);
+  assert.equal(await page.locator('#village-finder [data-resolver]').textContent(),'');
+  assert.equal(await page.locator('#directory-village').inputValue(),'26');
+  assert.equal(await page.locator('#bhu-sheet option').count(),6);
+  assert.equal(await page.locator('#add-live-village').isDisabled(),true);
+  if(evidence)await page.locator('#home-directory').screenshot({path:resolve(evidence,'17-balipada-autofill.png')});
+  await click('Village maps');
+  await page.locator('#official-odisha-lookup #bhu-canvas').waitFor();
+  await checkDirectory(['5','23','6','26']);
+  await click('Plot records');
+  await page.locator('#official-odisha-lookup [name=number]').waitFor();
+  await checkDirectory(['5','23','6','26']);
+  await click('Records of Rights');
+  await page.locator('#official-odisha-lookup [name=khata]').waitFor();
+  await checkDirectory(['5','23','26']);
+  assert.equal(menuCalls.length,8);
+  // Completing the map directory for a suggested village counts as confirmation.
+  ganjam['5-23']=[...ganjam['5-23'],['27','ବାଲିପଡ଼ା']];
+  await chooseBalipada();
+  await page.locator('#village-finder [data-resolver] button').first().waitFor();
+  await page.locator('#home-directory > summary').click();
+  for(const [field,code] of [['tehsilCode','23'],['riCode','6'],['villageCode','26']]){
+    await page.locator('[data-odisha-field="'+field+'"]').selectOption(code);
+  }
+  await page.locator('#home-directory #bhu-canvas').waitFor();
+  assert.equal(await page.locator('#village-finder [data-resolver]').textContent(),'');
+  assert.equal(await page.locator('#directory-village').inputValue(),'26');
   assert.deepEqual(external, [], 'The browser smoke made an unmocked external request');
   const install=await browser.newContext({serviceWorkers:'allow'});
   const offline=await install.newPage();

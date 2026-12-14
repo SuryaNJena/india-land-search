@@ -79,3 +79,29 @@ test('a similar child proposes its parent without selecting a local-script guess
   assert.equal(match,undefined);
   assert.deepEqual(review,[{code:'04',label:'North · टांगरघाट'}]);
 });
+
+const bali={state:'Odisha',id:'412563',district:'Ganjam',tehsil:'Kukudakhandi',village:'Balipada'};
+const ganjam={
+  '':[{code:'5',label:'ଗଂଜାମ'}],
+  '5':[{code:'23',label:'କୁକୁଡ଼ାଖଣ୍ଡି'}],
+  '5-23':[{code:'26',label:'ବାଲିପଡ଼ା'}]
+};
+test('Balipada resolves without a second choice for either Odia nukta encoding',async()=>{
+  for(const form of ['NFD','NFC','raw']){
+    const {match}=await resolveVillage(bali,async key=>ganjam[key].map(row=>({
+      ...row,label:form==='raw'?row.label:row.label.normalize(form)
+    })));
+    assert.equal(match?.portalCode,'5-23-26');
+    assert.equal(match?.id,bali.id);
+  }
+});
+test('cross-script equality is general and cannot silently break a tie',async()=>{
+  const place={...bali,id:'example',village:'Badapada'};
+  const load=async key=>key==='5-23'?[{code:'35',label:'ବଡ଼ପଡ଼ା'}]:ganjam[key];
+  assert.equal((await resolveVillage(place,load)).match?.portalCode,'5-23-35');
+  const conflict=await resolveVillage(bali,async key=>key==='5-23'?
+    [...ganjam[key],{code:'27',label:'ବାଲିପଡା'}]:ganjam[key]);
+  assert.equal(conflict.match,undefined);
+  assert.equal(conflict.candidates.length,2);
+  assert.equal((await resolveVillage({...bali,village:'Balipuda'},async key=>ganjam[key])).match,undefined);
+});
