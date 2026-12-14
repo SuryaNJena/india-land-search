@@ -1,3 +1,4 @@
+import {stateSources} from './state-sources.mjs';
 import {loadBhulekhLocations} from './odisha-live-search.mjs';
 import {geographyFor,readVillageDirectory} from './state-geography.mjs';
 import {runtime} from './runtime.mjs';
@@ -143,7 +144,14 @@ export function mountVillageFinder(root, escape, choose, samplePlace, {onPreview
     if(state===selectedState)return;
     cancel();
     state=selectedState;chips();
-    if (input.value) void refresh();
+    const officialOnly=!samplePlace && runtime.hosted && stateSources[state]?.levels && !geographyFor(state)?.catalog;
+    input.parentElement.hidden=Boolean(officialOnly);
+    root.querySelector('summary').textContent=officialOnly?'Choose a village in the official directory':'Find a village by name';
+    if(officialOnly){
+      clearTimeout(delay);revision++;matches.replaceChildren();
+      status.textContent='Open '+(stateSources[state].listOnly?'Official Dag list':'Cadastral map')+' below. Use Find in the official directory to filter each level by English or local spelling.';
+    }else if(input.value)void refresh();
+    else status.textContent='';
   };
   return Object.assign(update,{select,chips,cancel,confirmOfficial,stopResolving(){if(!suggestions.length)cancel();}});
 

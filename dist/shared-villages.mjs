@@ -13,8 +13,8 @@ export function placeKey(place){
   return [state,...locality,id].join('/');
 }
 function compact(place) {
-  const {id,lgd,village,local,aliases,tehsil,district,ri,state='Odisha',riCode,portalCode,districtCode,center}=place;
-  return {id,lgd,village,local,aliases,tehsil,district,ri,state,riCode,portalCode,districtCode,center};
+  const {id,lgd,village,local,aliases,tehsil,district,ri,state='Odisha',riCode,portalCode,districtCode,center,officialPath}=place;
+  return {id,lgd,village,local,aliases,tehsil,district,ri,state,riCode,portalCode,districtCode,center,...(officialPath?{officialPath} : {})};
 }
 try {
   const current=localStorage.getItem(storageKey);

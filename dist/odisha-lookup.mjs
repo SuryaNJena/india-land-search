@@ -1,4 +1,5 @@
 import {selectedPlaces as allSelectedPlaces,mapTerms,lookupPlace,resolveRI,rememberPlace,placeKey,verifiedReference,odishaDistrictCode} from './shared-villages.mjs';
+import {mountDirectoryFilter} from './state-map-location.mjs';
 import {mountVillageFinder} from './village-finder.mjs';
 import {mountLocationAtlas} from './location-atlas.mjs';
 import {runtime} from './runtime.mjs';
@@ -70,7 +71,7 @@ function pause(signal) {
 
 const selectedPlaces=()=>allSelectedPlaces().filter(place=>place.state==='Odisha');
 
-export function mountOdishaLookup(root,mode,{escape,tag,onSave,onRevenue,initial,onState,embedded=false,selection,onConfirm}={}) {
+export function mountOdishaLookup(root,mode,{escape,tag,onSave,onRevenue,initial,onState,embedded=false,selection,onConfirm,onPlace}={}) {
   const config=modes[mode], isMap=mode==='maps', isPlot=mode==='plots', needsRI=mode!=='ror';
   const fields=locationFields.filter(({code})=>needsRI || code!=='riCode');
   const fieldMarkup=fields.map(({code,label},index)=>
@@ -99,6 +100,8 @@ export function mountOdishaLookup(root,mode,{escape,tag,onSave,onRevenue,initial
     (isMap?tag('https://www.odishakyl.in/mapview.php','Open ORSAC cadastral basemap'):'')+'</p>';
   const get=selector=>root.querySelector(selector);
   const field=code=>get('[data-odisha-field="'+code+'"]');
+  const resetFilter=mountDirectoryFilter(get('[data-alternate]>.search-fields'),
+    fields.map(({code,label})=>({label,select:field(code)})));
   const manual=code=>get('[data-odisha-code="'+code+'"]');
   const form=get('[data-odisha-lookup]'), submit=form.querySelector('[type="submit"]');
   // The state picker reuses the container; the original form identifies this mount.
@@ -214,6 +217,14 @@ export function mountOdishaLookup(root,mode,{escape,tag,onSave,onRevenue,initial
       if(code==='villageCode' && chosen.villageCode){
         const portalCode=[chosen.districtCode,chosen.tehsilCode,chosen.villageCode].join('-');
         if((onConfirm??finder.confirmOfficial)(portalCode,chosen))return;
+        const existing=selectedPlaces().find(p=>p.portalCode===portalCode);
+        try{
+          const saved=rememberPlace({...chosen,id:portalCode,portalCode,state:'Odisha',...existing,
+            ...(chosen.riCode?{ri:chosen.ri,riCode:chosen.riCode}:{})});
+          finder.chips();
+          onPlace?.(saved);
+          if(isMap && !directMap?.checked)form.requestSubmit();
+        }catch(error){locationStatus.textContent=error.message;}
       }
       if (field(code).value && index+1<fields.length) void officialOptions(index+1);
       return;
@@ -513,7 +524,7 @@ export function mountOdishaLookup(root,mode,{escape,tag,onSave,onRevenue,initial
   async function useShared(place){
     resolving?.abort();const controller=new AbortController();resolving=controller;
     locationRequest?.abort();
-    clear();chosen={};fill();locationStatus.textContent='';
+    resetFilter();clear();chosen={};fill();locationStatus.textContent='';
     if(runtime.hosted)for(const item of fields)setOptions(field(item.code),item.label,[]);
     place=verifiedReference(place);
     const choices=selectedPlaces();active.hidden=choices.length<2;
@@ -560,8 +571,11 @@ export function mountOdishaLookup(root,mode,{escape,tag,onSave,onRevenue,initial
       else get('[data-manual-codes]').open=true;
     }}
   }
-  activeSelect.onchange=()=>void useShared(selectedPlaces().find(p=>placeKey(p)===activeSelect.value));
-  const finder=mountVillageFinder(get('[data-shared-picker]'),escape,(place,all)=>void useShared(place??all.at(-1)),undefined,{onFilter:rows=>atlas?.show(rows.length?rows:selectedPlaces(),'Odisha')});
+  activeSelect.onchange=()=>{
+    const place=selectedPlaces().find(p=>placeKey(p)===activeSelect.value);
+    if(place){rememberPlace(place);onPlace?.(place);void useShared(place);}
+  };
+  const finder=mountVillageFinder(get('[data-shared-picker]'),escape,(place,all)=>{const current=place??all.at(-1);onPlace?.(current);void useShared(current);},undefined,{onFilter:rows=>atlas?.show(rows.length?rows:selectedPlaces(),'Odisha')});
   finder('Odisha');
   const shared=selection??selectedPlaces().at(-1);
   if (!initial?.place && runtime.hosted){

@@ -17,10 +17,19 @@ export const odiaDirectoryText=value=>value.normalize('NFD').replace(/([ଡଢ])
 export function villageSpelling(value,transliterator=globalThis.Sanscript) {
   const original=localityKey(value);
   const script=transliterator && scripts.find(([pattern])=>pattern.test(original));
-  const input=script?.[1]==='oriya'?odiaDirectoryText(original):original;
+  // Assamese ra and wa are outside the bundled Bengali transliteration table.
+  const input=script?.[1]==='oriya'?odiaDirectoryText(original):
+    script?.[1]==='bengali'?original.replaceAll('ৰ','র').replaceAll('ৱ','ব'):original;
   const roman=script?transliterator.t(input,script[1],'iso'):original;
   const latin=roman.normalize('NFD').replace(/\p{M}/gu,'');
-  const folded=/^[a-z]+$/u.test(latin)?latin.replace(/m(?=[gk])/gu,'n').replace(/w/gu,'v').replace(/a$/u,''):'';
+  const folded=/^[a-z]+$/u.test(latin)?latin.replace(/m(?=[gkjtd])/gu,'n').replace(/w/gu,'v').replace(/a$/u,''):'';
+  if(script?.[1]==='devanagari'){
+    // Compare spellings such as Nagapur/Nagpur without dropping written long vowels.
+    const compact=roman.replace(/([aāiīuūeēoō])([kgṅcjñṭḍṇtdnpbmyrlvśṣshḷ]h?)a(?=[kgṅcjñṭḍṇtdnpbmyrlvśṣshḷ])/gu,'$1$2');
+    const alternate=compact.normalize('NFD').replace(/\p{M}/gu,'').replace(/m(?=[gkjtd])/gu,'n')
+      .replace(/ay(?=[kgpt])/gu,'ai').replace(/a$/u,'');
+    if(alternate!==folded && /^[a-z]+$/.test(alternate))return {original,folded,alternate};
+  }
   return {original,folded};
 }
 
@@ -40,7 +49,7 @@ export function villageSpellingScore(query,candidate) {
   if (!a || !b) return Infinity;
   if (a===b) return 0;
   if (b.startsWith(a)) return 1;
-  if (x && y && x===y) return 2;
+  if (x && y && (x===y || x===candidate.alternate || y===query.alternate)) return 2;
   const [left,right]=x && y?[x,y]:[a,b];
   if (left.length<4 || right.length<4) return Infinity;
   const limit=Math.max(left.length,right.length)>=8?2:1;

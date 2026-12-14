@@ -33,6 +33,13 @@ function saveSearch() {
   try { localStorage.setItem(storageKey, JSON.stringify(criteria)); } catch { /* Current tab still retains the search. */ }
 }
 
+export function useOfficialPlace(state,place){
+  if(demoSession)return;
+  criteria=criteriaFrom({...place,state,names:criteria.names});
+  submitted=false;
+  saveSearch();
+}
+
 export function homeNameDraft(){
   return {state:criteria.state,names:criteria.names,approval:demoSession?undefined:getNameApproval()};
 }
@@ -122,9 +129,12 @@ export function renderHomeSearch(root, {workspace, escape, tag, openPlot, openMa
       const resolved=!place?.village || place.portalCode;
       odisha.prefill(resolved?place:undefined);
     }
-    tenants.hidden=!live || !od || !chosen().some(item=>item.portalCode);
-    tenants.replaceChildren();
-    if(!tenants.hidden)mountTenantBrowser(tenants,chosen().filter(item=>item.portalCode));
+    function refreshTenants(){
+      tenants.hidden=!live || !od || !chosen().some(item=>item.portalCode);
+      tenants.replaceChildren();
+      if(!tenants.hidden)mountTenantBrowser(tenants,chosen().filter(item=>item.portalCode));
+    }
+    refreshTenants();
     directory.hidden=!live || !(od || source?.levels);
     directory.open=false;
     const box=directory.querySelector('[data-home-official]');
@@ -136,7 +146,17 @@ export function renderHomeSearch(root, {workspace, escape, tag, openPlot, openMa
       if(!directory.open || box.childElementCount || !box.isConnected)return;
       const panel=document.createElement('section');
       box.append(panel);
-      const common={escape,tag,embedded:true,selection:place};
+      const onPlace=current=>{
+        if(!panel.isConnected || criteria.state!==state)return;
+        clearResults();
+        selectedVillage=current;
+        useOfficialPlace(state,current);
+        loadFields();refreshVillageFinder.chips();
+        atlas?.show(current?[current]:[],state);
+        if(od){odisha?.prefill(current);refreshTenants();}
+        directory.querySelector('summary').textContent=(source?.listOnly?'Official Dag list':'Cadastral map')+' · '+(current?.village||state);
+      };
+      const common={escape,tag,embedded:true,selection:place,onPlace};
       if(od)mountOdishaLookup(panel,'maps',{...common,onSave,onRevenue,onConfirm:refreshVillageFinder.confirmOfficial});
       else mountStateMaps(panel,{...common,mode:'maps',initialState:state});
     };
@@ -567,7 +587,8 @@ export function renderHomeSearch(root, {workspace, escape, tag, openPlot, openMa
   indexButton.onclick=()=>startSearch(false,true);
   mapPicker.ontoggle = showMaps;
   refreshScope(); showResults();
-  const previous=chosen().at(-1);
+  const previous=criteria.state?chosen().at(-1):undefined;
+  selectedVillage=previous;
   if(odisha && criteria.state==='Odisha' && previous && !previous.portalCode){
     void refreshVillageFinder.select(previous);
   }else refreshDirectory(previous);

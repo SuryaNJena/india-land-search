@@ -852,6 +852,7 @@ try {
     if(state==='Uttar Pradesh')await checkUpTap(page.locator('#other-state-sources'));
     for(const tab of ['Plot records','Records of Rights']){
       await click(tab);
+      await page.locator(tab==='Plot records'?'#view[data-page=plots]':'#view[data-page=ror]').waitFor();
       await page.locator('#other-state-sources [data-state-load]:visible').waitFor();
       assert.equal(await page.locator('#official-state').inputValue(),state);
       assert.deepEqual(await page.locator('#other-state-sources [data-state-levels] select').evaluateAll(nodes=>nodes.map(n=>n.value)),menu.map(item=>item[0]));
@@ -863,8 +864,42 @@ try {
       await page.locator('#home-directory '+selector).waitFor();
       assert.equal(await page.locator('#home-search-form [name=village]').inputValue(),'Village');
     }
-    assert.deepEqual(await page.locator('#other-state-sources [data-state-levels] select').evaluateAll(nodes=>nodes.map(n=>n.value)),menu.map(item=>item[0]));
+    assert.deepEqual(await page.locator('#home-directory [data-state-levels] select').evaluateAll(nodes=>nodes.map(n=>n.value)),menu.map(item=>item[0]));
   }
+  // Manual choices survive a state switch. Do not substitute a same-name village for a retired ID.
+  let retired=false;
+  await page.route('**/api/state-maps',route=>{
+    const {state,levels,map}=route.request().postDataJSON();
+    if(state!=='Assam')return route.fallback();
+    if(map)return route.fulfill({json:{gis:levels[2],plots:[{plot:'1',info:'Sample'}],sourceCount:1}});
+    const choices=[[['02','Dhubri']],[['020101','Dhubri Circle']],
+      [['020101010810001','Rouwa'],[retired?'020101010810003':'020101010810002','Guwahati']]];
+    return route.fulfill({json:{options:choices[levels.length].map(([code,label])=>({code,label}))}});
+  });
+  await page.locator('#home-search-form [name=state]').selectOption('Assam');
+  await page.locator('#home-directory [data-state-dag-list]').waitFor();
+  const official=page.locator('#home-directory [data-state-location]');
+  await official.locator('summary').first().click();
+  await official.locator('[data-directory-filter] summary').click();
+  await official.locator('[data-directory-filter] input').fill('গুৱাহাটী');
+  if(evidence)await official.screenshot({path:resolve(evidence,'19-local-directory.png')});
+  await official.getByRole('button',{name:/Guwahati/}).click();
+  await page.locator('#home-directory [data-state-dag-list]').waitFor();
+  const active=page.locator('#home-directory [data-active-village] select');
+  assert.equal(await active.locator('option').count(),2);
+  await active.selectOption({index:0});
+  await page.locator('#home-directory [data-state-dag-list]').waitFor();
+  await click('Village maps');
+  await page.locator('#other-state-sources [data-state-dag-list]').waitFor();
+  assert.equal(await page.locator('[aria-label=Village]').inputValue(),'020101010810001');
+  await page.locator('[data-active-village] select').selectOption({index:0});
+  await page.locator('#other-state-sources [data-state-dag-list]').waitFor();
+  assert.equal(await page.locator('[aria-label=Village]').inputValue(),'020101010810002');
+  retired=true;
+  await click('Home');
+  await page.locator('#home-directory [data-state-status]').filter({hasText:'Confirm the official village'}).waitFor();
+  assert.equal(await page.locator('#home-directory [aria-label=Village]').inputValue(),'');
+  assert.equal(await page.locator('#home-directory [data-state-dag-list]').isVisible(),false);
   // Balipada: a single resolved path fills both official forms and travels between tabs.
   for(const endpoint of ['locations','map-locations','maps'])await page.unroute('**/api/odisha/'+endpoint);
   const ganjam={'':[['5','ଗଂଜାମ']],'5':[['23','କୁକୁଡ଼ାଖଣ୍ଡି']],'5-23':[['26','ବାଲିପଡ଼ା']],'5-23-26':[['6','ବାଲିପଡ଼ା']]};

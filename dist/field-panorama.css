@@ -252,3 +252,8 @@ dialog[open]::backdrop{opacity:1}
     select::picker-icon{color:var(--green)}
   }
 }
+
+[data-directory-filter]{margin-block:.5rem;min-width:0}
+[data-directory-filter] .label{margin-top:.6rem}
+[data-directory-filter] input{min-width:0;width:100%}
+[data-directory-filter] button{overflow-wrap:anywhere;text-align:left}
