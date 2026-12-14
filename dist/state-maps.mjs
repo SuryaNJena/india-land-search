@@ -281,7 +281,7 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState,embedd
           raster.style.maxWidth=map.width+'px';
           rasterImage.width=map.width;rasterImage.height=map.height;
           rasterImage.src=upRaster(map);
-          status.textContent='Official UP BhuNaksha village map';
+          status.textContent='Official UP BhuNaksha village map · Tap a parcel or enter a plot number for Plot Info.';
         } else {
           redraw();
           status.textContent=map.features.length+(map.features.length===1?' parcel':' parcels')+' · Official BhuNaksha';
@@ -289,6 +289,35 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState,embedd
       } catch (error) {
         if (isCurrent(controller)) status.textContent=error.message;
       } finally {load.disabled=false;}
+    };
+    async function lookupUp(query){
+      plotRequest?.abort();
+      detail.hidden=overlay.hidden=true;
+      overlay.removeAttribute('src');
+      const controller=plotRequest=new AbortController();
+      highlight.textContent='Loading official Plot Info…';
+      try {
+        const value=await requestStateMap({state,levels,...query},controller.signal);
+        if (!isCurrent(controller)) return;
+        if (value.gis!==map.gis) throw Error('The official lookup returned a different village.');
+        form.elements.plots.value=value.plot;
+        overlay.src=upRaster(map,value.id);overlay.hidden=false;
+        highlight.textContent='Plot '+value.plot+' selected.';
+        detail.hidden=false;
+        detail.innerHTML='<h3>Plot '+escape(value.plot)+'</h3><pre>'+escape(value.info)+'</pre>'+tag(value.record,'Open UP Bhulekh');
+      } catch (error) {
+        if (isCurrent(controller)) highlight.textContent=error.message;
+      }
+    }
+    if(source.plotOnly)rasterImage.onclick=event=>{
+      if(!rasterImage.naturalWidth || !rasterImage.complete || frame.hidden)return;
+      // WMS images start at the top left. Native northing increases upwards.
+      const rect=rasterImage.getBoundingClientRect();
+      const u=(event.clientX-rect.left)/rect.width,v=(event.clientY-rect.top)/rect.height;
+      if(!(u>=0 && u<=1 && v>=0 && v<=1))return;
+      const [west,south,east,north]=map.bbox;
+      form.elements.plots.value='';
+      void lookupUp({point:[west+u*(east-west),north-v*(north-south)]});
     };
     dagSelect.onchange=()=>{form.elements.plots.value=dagSelect.value;if(dagSelect.value) form.requestSubmit();};
     form.onsubmit=async event=>{
@@ -308,20 +337,7 @@ export function mountStateMaps(root,{escape,tag,initialState,mode,onState,embedd
         if (terms.size!==1 || !/^\d{1,12}(?:\/\d{1,12}){0,5}$/.test([...terms][0]??'')) {
           highlight.textContent='Enter one plot number.';return;
         }
-        const controller=plotRequest=new AbortController();
-        highlight.textContent='Loading official Plot Info…';
-        try {
-          const value=await requestStateMap({state,levels,plot:[...terms][0]},controller.signal);
-          if (!isCurrent(controller)) return;
-          if (value.gis!==map.gis) throw Error('The official lookup returned a different village.');
-          overlay.src=upRaster(map,value.id);overlay.hidden=false;
-          highlight.textContent='Plot '+value.plot+' selected.';
-          detail.hidden=false;
-          detail.innerHTML='<h3>Plot '+escape(value.plot)+'</h3><pre>'+escape(value.info)+'</pre>'+tag(value.record,'Open UP Bhulekh');
-        } catch (error) {
-          if (isCurrent(controller)) highlight.textContent=error.message;
-        }
-        return;
+        return lookupUp({plot:[...terms][0]});
       }
       const found=map.features.filter(feature=>terms.has(feature.properties.kide));
       selected=undefined;result.clear();

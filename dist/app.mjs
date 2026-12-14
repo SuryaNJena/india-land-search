@@ -419,6 +419,8 @@ function renderPage() {
   try {
     const transition = document.startViewTransition(() => render());
     const done = () => { if (token === pageTransitionToken) viewTransitioning = false; };
+    // A viewport resize can skip the animation while the render still succeeds.
+    transition.ready.catch(() => {});
     transition.finished.then(done, done);
     return (transition.updateCallbackDone ?? transition.finished).catch(() => {});
   } catch {

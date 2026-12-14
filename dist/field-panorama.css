@@ -233,3 +233,22 @@ dialog[open]::backdrop{opacity:1}
 [data-odisha-field]{max-width:100%}
 #home-tenants td{white-space:normal;overflow-wrap:anywhere}
 .field-panorama-home[data-mode=family]:not([data-stage="2"]) :is(#home-directory,#home-tenants){display:none}
+
+.state-raster img:first-child{cursor:crosshair}
+.state-raster [data-state-overlay]{pointer-events:none}
+
+/* Keep native select semantics and the platform picker as the fallback. */
+@supports (appearance:base-select){
+  @media (forced-colors:none){
+    select:not([multiple]):not([size]),select:not([multiple]):not([size])::picker(select){appearance:base-select}
+    select::picker(select){
+      background:var(--panel);color:var(--ink);border:1px solid var(--line);
+      max-height:50dvh;max-width:95vw;overflow:auto;scrollbar-color:var(--line) var(--panel)
+    }
+    select option{padding:7px 10px;white-space:normal;overflow-wrap:anywhere}
+    select option:checked{background:var(--lavender);color:var(--ink)}
+    select option:enabled:hover,select:not(:has(option:hover)) option:enabled:focus-visible{background:#a33762;color:white}
+    select option:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+    select::picker-icon{color:var(--green)}
+  }
+}

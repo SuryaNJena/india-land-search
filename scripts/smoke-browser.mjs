@@ -825,7 +825,7 @@ try {
     if(state==='Uttar Pradesh'){
       await checkUpTap(home);
       const picker=page.locator('#home-search-form [name=state]');
-      if(await picker.evaluate(el=>CSS.supports('appearance','base-select') && !!el)){
+      if(await picker.evaluate(()=>CSS.supports('appearance','base-select') && !matchMedia('(forced-colors:active)').matches)){
         assert.equal(await picker.evaluate(el=>getComputedStyle(el).appearance),'base-select');
         await picker.click();
         const option=picker.locator('option').filter({hasText:/^Manipur$/});
