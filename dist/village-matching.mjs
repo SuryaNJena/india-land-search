@@ -10,10 +10,15 @@ const scripts=[
 
 export const localityKey=value=>normalize(value).replace(/[^\p{L}\p{M}\p{N}]/gu,'');
 
+// For Roman comparisons only, read the Odia flap as the directory's d/dh.
+// Otherwise Sanscript can insert an extra vowel before the detached nukta.
+export const odiaDirectoryText=value=>value.normalize('NFD').replace(/([ଡଢ])଼/gu,'$1');
+
 export function villageSpelling(value,transliterator=globalThis.Sanscript) {
   const original=localityKey(value);
   const script=transliterator && scripts.find(([pattern])=>pattern.test(original));
-  const roman=script?transliterator.t(original,script[1],'iso'):original;
+  const input=script?.[1]==='oriya'?odiaDirectoryText(original):original;
+  const roman=script?transliterator.t(input,script[1],'iso'):original;
   const latin=roman.normalize('NFD').replace(/\p{M}/gu,'');
   const folded=/^[a-z]+$/u.test(latin)?latin.replace(/m(?=[gk])/gu,'n').replace(/w/gu,'v').replace(/a$/u,''):'';
   return {original,folded};

@@ -101,7 +101,7 @@ export function renderHomeSearch(root, {workspace, escape, tag, openPlot, openMa
     clearResults();refreshVillageFinder.chips();atlas?.show(chosen(),criteria.state);
     selectedVillage=chosen().at(-1);
     refreshDirectory(selectedVillage);
-  }) : null;
+  },id=>refreshVillageFinder.confirmOfficial(id)) : null;
   const atlas=workspace?.demo?null:mountLocationAtlas(root.querySelector('#home-atlas'),{
     onChoose:place=>refreshVillageFinder.select(place),onState:selectState,
     onDistrict:district=>{
@@ -137,7 +137,7 @@ export function renderHomeSearch(root, {workspace, escape, tag, openPlot, openMa
       const panel=document.createElement('section');
       box.append(panel);
       const common={escape,tag,embedded:true,selection:place};
-      if(od)mountOdishaLookup(panel,'maps',{...common,onSave,onRevenue});
+      if(od)mountOdishaLookup(panel,'maps',{...common,onSave,onRevenue,onConfirm:refreshVillageFinder.confirmOfficial});
       else mountStateMaps(panel,{...common,mode:'maps',initialState:state});
     };
     directory.ontoggle=open;

@@ -1,4 +1,5 @@
 import {loadBhulekhLocations,requestBhulekh} from './odisha-live-search.mjs';
+import {odiaDirectoryText} from './village-matching.mjs';
 import {lookupPlace,rememberPlace,selectedPlaces,odishaDistrictCode} from './shared-villages.mjs';
 
 const fields = ['district','tehsil','village'];
@@ -6,10 +7,10 @@ const labels = {district:'District',tehsil:'Tehsil',village:'Village'};
 const script = /[\u0b01-\u0b7f]/u;
 const readable = label => {
   if (!globalThis.Sanscript || !script.test(label)) return label;
-  const latin = globalThis.Sanscript.t(label,'oriya','iso').normalize('NFD').replace(/\p{M}/gu,'').replace(/[:\u00b7]/g,'');
+  const latin = globalThis.Sanscript.t(odiaDirectoryText(label),'oriya','iso').normalize('NFD').replace(/\p{M}/gu,'').replace(/[:\u00b7]/g,'');
   return `${label} · ${latin}`;
 };
-export function mountOdishaScope(root,escape,onEdit) {
+export function mountOdishaScope(root,escape,onEdit,onConfirm) {
   const branch={};
   let pending;
   root.innerHTML=`<summary>Browse the official Bhulekh directory</summary><div class="search-fields">${fields.map((field,i)=>`<label class="label">${labels[field]}<select id="directory-${field}" ${i?'disabled':''}><option value="">Choose ${labels[field].toLowerCase()}</option></select></label>`).join('')}</div><div class="actions"><button class="button secondary" type="button" id="add-live-village" disabled>Add village</button><button class="plain-link" type="button" id="retry-place-list" hidden>Retry loading locations</button></div><p role="status" id="directory-status" class="muted"></p><div id="picked-villages"></div>`;
@@ -45,7 +46,7 @@ export function mountOdishaScope(root,escape,onEdit) {
         select(field).value=code;
         branch[field]=option(field);
         if(fields[index+1])return load(fields[index+1],selection);
-        add.disabled=false;
+        add.disabled=true;
       }
       status.textContent=choices.length?'': 'Bhulekh returned no locations for this selection.';
     } catch(error) {
@@ -80,7 +81,9 @@ export function mountOdishaScope(root,escape,onEdit) {
     const place=selectedVillage();
     if (!place) return;
     try {
+      if(onConfirm?.(place.id))return;
       rememberPlace({...place,portalCode:place.id,state:'Odisha'});
+      add.disabled=true;
       status.textContent=place.village+' added.';
       onEdit();
     }catch(error){status.textContent=error.message;}
