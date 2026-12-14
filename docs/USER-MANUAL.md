@@ -91,13 +91,24 @@ Tab selection glides between items in the sidebar and on Home. Navigating betwee
 
 In **Village maps**, select a state under **Other state sources**. Chhattisgarh,
 Bihar, and Goa let you open a village map and highlight plot numbers from an official
-record. Uttar Pradesh shows the official village map and highlights one plot by
-number. In Assam, choose district, circle and village, then load the official Dag list and select a Dag number to see available patta, area and land class. The cadastral geometry and owner fields have not been verified; use the official BhuNaksha and Dharitree links. Open the government records links for the holder search. Jharkhand and
+record. In Uttar Pradesh, tap a parcel in the **Cadastral map** on Home or
+in **Village maps**. The plot number, highlight and Plot Info appear together.
+You can also type a plot number and choose **Find plot**. The coloured village
+boundary on the overview map selects the village.
+
+In Assam, choose district, circle and village, then load the official Dag list and select a Dag number to see available patta, area and land class. The cadastral geometry and owner fields have not been verified; use the official BhuNaksha and Dharitree links. Open the government records links for the holder search. Jharkhand and
 Rajasthan provide official map and records links. In Goa, choose the official
 district, taluka, village and sheet. In Maharashtra, choose the urban or rural category, district, taluka and village; the native vector map supports exact plot highlighting. The available information varies by parcel; if owner text is absent, the app displays the official area when present and directs you to Mahabhumi. If several parcels share a plot number,
 click the intended parcel to open its exact details.
 
 ## State and village lookup
+
+In Odisha, choose a village once. A unique official match fills the Bhulekh
+and cadastral directories and opens the map after the revenue circle is
+verified. Plot records and Records of Rights reuse that selection. If several
+codes match or the spelling is uncertain, choose the correct suggestion or
+select the same village in the official directory. No second confirmation
+is needed. Use the directory to complete any missing revenue circle.
 
 Choose a state on Home or in the official lookup tabs. The atlas loads its
 district layer. In Odisha, Chhattisgarh, Bihar, Jharkhand, Rajasthan, and Uttar

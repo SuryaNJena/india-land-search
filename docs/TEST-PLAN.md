@@ -159,3 +159,15 @@ The browser smoke check should still confirm that the tour, dialogs, and map rem
 - `tests/atlas-directory.test.mjs` checks homonyms, jurisdiction scope, localized menus, missing parents, RI confirmation and explicit tenant pagination. Run alongside `tests/shared-villages.test.mjs` and `tests/state-map-location.test.mjs`.
 - `scripts/smoke-browser.mjs` checks visible Odisha selector values for Kapaleswar, explicit tenant pages, Chhattisgarh district selection, parcel or list rendering on Home and Village Maps, and cross-page directory choices with synthetic responses.
 - [Source checks and limitations](ATLAS-DIRECTORY.md) describe the separate live checks. Keep personal records out of fixtures and screenshots.
+
+### Directory and parcel selection regressions
+
+- `tests/atlas-directory.test.mjs` covers composed and decomposed Odia text,
+  a second locality, duplicate codes and a near match that requires review.
+- `tests/state-sources.test.mjs` checks UP coordinate requests, missing
+  parcels, incorrect village codes and invalid inputs before Plot Info.
+- `scripts/smoke-browser.mjs` checks Balipada across four tabs, confirmation
+  through a map menu, and UP taps off-centre on Home and Village maps followed
+  by a typed number. It also checks picker hover colour where supported.
+  Browser evidence includes `17-balipada-autofill.png` and `18-state-picker.png`.
+  The smoke test uses synthetic responses and a placeholder raster.

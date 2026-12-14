@@ -78,7 +78,7 @@ name review are available across states. [Source data and attribution](docs/DATA
 | Odisha | Yes | Yes | Yes | Live vector | Live | Village name lookup, tenant pages and RoR |
 | Chhattisgarh | Yes | Yes | Yes | Live vector | Live | Exact Bhuiyan link |
 | Bihar | Yes | Yes | Yes | Live vector | Live | Official records portal |
-| Uttar Pradesh | Yes | Yes | Yes | Live raster | Live | Official records portal |
+| Uttar Pradesh | Yes | Yes | Yes | Live raster with tap or plot number | Live | Official records portal |
 | Goa | Yes | — | — | Live vector (pilot) | Live | Official records portal |
 | Maharashtra | Yes | — | — | Live vector (urban/rural pilot) | Live | Official records portal |
 | Assam | Yes | — | — | Portal (geometry unverified) | Live Dag list (partial) | Patta/area/class; official RoR portal |
