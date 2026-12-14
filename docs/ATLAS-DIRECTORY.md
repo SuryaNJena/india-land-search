@@ -131,3 +131,25 @@ paths disappeared on reload or were indexed by state alone. A later choice
 could also overwrite the path of an unrelated atlas village. All seven live
 directories need scoped comparison, explicit review of uncertainty and a
 way to retain confirmed paths without storing parcel or tenant data.
+
+## CP2 · Verify one level at a time
+
+```mermaid
+flowchart TD
+  A[State and reference village or manual selection] --> B[Read current official menu]
+  B --> C{Saved or authoritative ID?}
+  C -->|Present in this branch| D[Select option]
+  C -->|Stale| F[Review choices]
+  C -->|None| E{Unique name or transliteration?}
+  E -->|Yes| D
+  E -->|No| F
+  F -->|Choose a suggestion or menu item| D
+  D -->|More levels| B
+  D -->|Complete| G[Remember active location on this device]
+  G --> H[Reuse in Home, maps, plots and records]
+  H -->|Reopen| B
+```
+
+Keep leading zeros. Only a unique result can advance without confirmation.
+Use the existing Odisha revenue-circle check and state-specific ID mappings.
+External portal handoffs cannot supply an in-app directory.
