@@ -103,6 +103,29 @@ click the intended parcel to open its exact details.
 
 ## State and village lookup
 
+1. Choose **Odisha**, **Chhattisgarh**, **Bihar**, **Uttar Pradesh**,
+   **Maharashtra**, **Goa** or **Assam**. Where the atlas has village
+   outlines, select a boundary or use the village finder.
+2. For Maharashtra, Goa or Assam, open **Cadastral map** or **Official Dag
+   list** and expand **Official location**. Start with the category or district.
+   In any integrated directory, **Find in the official directory** filters
+   choices already loaded. Type at least two characters. For example, enter
+   **अकोला** to find Akola after choosing a Maharashtra category.
+3. Check the parent area and code before choosing a suggestion. If the
+   spelling is uncertain or several villages share a name, the app asks
+   which one you mean. Select the remaining levels to open the map or list.
+4. Switch between **Home**, **Village maps**, **Plot records** and **Records
+   of Rights**. Use **Active village** to switch between saved locations.
+   Remove an unwanted location with its × button on Home or **Remove active
+   village** where shown.
+
+The app remembers up to 20 locations per browser and site when storage is
+available. It rechecks codes when opening the directory. If a code has
+disappeared, select the current entry. A selection on GitHub Pages stays
+separate from ChatGPT Sites. External government pages may ask you to
+select the location again. Assam provides Dag details without an in-app
+parcel map. Other states may offer only links or reference boundaries.
+
 In Odisha, choose a village once. A unique official match fills the Bhulekh
 and cadastral directories and opens the map after the revenue circle is
 verified. Plot records and Records of Rights reuse that selection. If several

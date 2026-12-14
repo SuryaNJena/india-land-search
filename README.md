@@ -7,7 +7,7 @@ records you need.
 
 [Open GitHub Pages](https://suryanjena.github.io/india-land-search/) · [Open ChatGPT Sites](https://landreview-odisha.thinwave16.chatgpt.site/) · [Download the latest portable release](https://github.com/SuryaNJena/india-land-search/releases/latest)
 
-**Latest release:** [v0.1.5](https://github.com/SuryaNJena/india-land-search/releases/tag/v0.1.5) · [Portable ZIP](https://github.com/SuryaNJena/india-land-search/releases/download/v0.1.5/LandReview-portable.zip) · [Changelog](CHANGELOG.md)
+**Latest release:** [v0.1.6](https://github.com/SuryaNJena/india-land-search/releases/tag/v0.1.6) · [Portable ZIP](https://github.com/SuryaNJena/india-land-search/releases/download/v0.1.6/LandReview-portable.zip) · [Changelog](CHANGELOG.md)
 
 ## Government data notice
 
@@ -16,6 +16,7 @@ Official land records and cadastral maps displayed here come from the relevant g
 ## Get started
 
 - **Find a village or search a name.** Start on **Home**. Use the navigation above the atlas to return to the India or state district view. Choose one or more villages from the atlas or the name picker. Use **Start with a name** for a guided search, or visit **Name Matching** to edit and save spellings using the Odia keypad.
+- **Choose a village once.** In Odisha, Chhattisgarh, Bihar, Uttar Pradesh, Maharashtra, Goa and Assam, filter loaded official choices by English or local spelling. A confirmed village follows you across Home, Village maps, Plot records and Records of Rights in this browser. [How to switch villages](docs/USER-MANUAL.md#state-and-village-lookup)
 - **Follow a boundary into the official directory.** Select a district, then a village. Home and Village Maps fill confirmed levels and let you review close spellings. The hosted Odisha view also offers **Browse village tenants** for one selected Bhulekh village at a time. [How matching works](docs/ATLAS-DIRECTORY.md)
 - **Inspect a known plot or khata.** Open **Plot Records** for BhuNaksha Plot Info and a shaded sheet preview. Use **Records of Rights** for the front page, plot schedule, and printable PDF.
 - **Explore maps and dues.** **Village Maps** combines an OpenStreetMap atlas with native cadastral sheets. Pick or switch villages without entering portal codes. In Odisha, start a name scan when you want to highlight matches on the active sheet. **Land revenue** opens the official Odisha e-Pauti payment or receipt service and shows the holding details to enter.
@@ -66,7 +67,7 @@ reference data and fictional records. [Developer guide](docs/DEVELOPER-GUIDE.md)
 
 ## State and territory coverage
 
-Ordered by depth of integration. Reference districts and village outlines come
+Ordered by depth of integration. “Within loaded menus” means choosing parent areas before filtering villages. Reference districts and village outlines come
 from dated datasets. Administrative reorganizations may be newer than these
 layers. A dash means that feature is unavailable in the app or unverified.
 **Portal** opens the official map or map-request service. Bhuvan and village
@@ -79,9 +80,9 @@ name review are available across states. [Source data and attribution](docs/DATA
 | Chhattisgarh | Yes | Yes | Yes | Live vector | Live | Exact Bhuiyan link |
 | Bihar | Yes | Yes | Yes | Live vector | Live | Official records portal |
 | Uttar Pradesh | Yes | Yes | Yes | Live raster with tap or plot number | Live | Official records portal |
-| Goa | Yes | — | — | Live vector (pilot) | Live | Official records portal |
-| Maharashtra | Yes | — | — | Live vector (urban/rural pilot) | Live | Official records portal |
-| Assam | Yes | — | — | Portal (geometry unverified) | Live Dag list (partial) | Patta/area/class; official RoR portal |
+| Goa | Yes | Within loaded menus | — | Live vector (pilot) | Live | Official records portal |
+| Maharashtra | Yes | Within loaded menus | — | Live vector (urban/rural pilot) | Live | Official records portal |
+| Assam | Yes | Within loaded menus | — | Portal (geometry unverified) | Live Dag list (partial) | Patta/area/class; official RoR portal |
 | Jharkhand | Yes | Yes | Yes | Portal | — | Official records portal |
 | Rajasthan | Yes | Yes | Yes | Portal | — | Official records portal |
 | Andaman and Nicobar Islands | Yes | — | — | — | — | Official records portal |

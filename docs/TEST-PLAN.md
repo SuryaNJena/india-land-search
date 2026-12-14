@@ -171,3 +171,13 @@ The browser smoke check should still confirm that the tour, dialogs, and map rem
   by a typed number. It also checks picker hover colour where supported.
   Browser evidence includes `17-balipada-autofill.png` and `18-state-picker.png`.
   The smoke test uses synthetic responses and a placeholder raster.
+
+### v0.1.6 · Shared directories
+
+Run `node --test tests/state-map-location.test.mjs tests/atlas-directory.test.mjs tests/shared-villages.test.mjs`.
+Check duplicate Roman equivalents, aliases, different scripts, misspellings,
+stale parents, leading zeroes and scoped IDs. Run the full Chromium smoke
+against the extracted portable build. Its intercepted directory fixtures
+exercise seven states, including Maharashtra reload, a two-village Assam
+switch and a retired ID whose label still exists under a different code.
+See `19-local-directory.png` in the browser evidence artifact.
