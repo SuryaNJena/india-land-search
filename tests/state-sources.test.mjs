@@ -201,3 +201,31 @@ test('Maharashtra rural GIS prefix and exact identity do not require an owner te
   assert.match(detail.info,/1.23 ha/);
   assert.match(detail.info,/Owner details were not returned/);
 });
+
+test('UP image taps require matching village, valid coordinates and a numbered parcel',async()=>{
+  const gis='14600766124649', point=[210027.39,3002291.97];
+  const query={state:'Uttar Pradesh',levels:['146','00766','124649'],point};
+  let parcel={bhucode:gis,id:'sample_ID-1',kide:'261'},calls=0,details=0;
+  const read=makeStateMapReader(async(url,init)=>{
+    calls++;
+    if(url.pathname.endsWith('/getPlotAtXY')){
+      assert.deepEqual(Object.fromEntries(init.body),{giscode:gis,x:String(point[0]),y:String(point[1]),plotno:''});
+      return Response.json(parcel);
+    }
+    assert.ok(url.pathname.endsWith('/getPlotInfo'));
+    assert.deepEqual(JSON.parse(init.body),{gisCode:gis,plotNo:'261'});
+    details++;
+    return new Response('Sample area');
+  });
+  for(const invalid of [{point:null},{point:[1]},{point:[NaN,3]},{point:['2',4]},{map:true},{plot:'261'},
+    {levels:['146']},{state:'Chhattisgarh',levels:['57','08','01','028']}]){
+    await assert.rejects(()=>read({...query,...invalid}),{status:400});
+  }
+  assert.equal(calls,0);
+  assert.deepEqual(await read(query),{gis,id:parcel.id,plot:'261',info:'Sample area',record:'https://upbhulekh.gov.in/'});
+  for(const bad of [{...parcel,bhucode:'another'},{...parcel,kide:'?'},{...parcel,id:''},{},null]){
+    parcel=bad;
+    await assert.rejects(()=>read(query),{status:404});
+  }
+  assert.equal(details,1);
+});

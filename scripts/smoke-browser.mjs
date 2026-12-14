@@ -754,8 +754,14 @@ try {
   };
   await page.route('https://upbhunaksha.gov.in/**',route=>route.fulfill({contentType:'image/png',path:resolve(folder,'favicon.png')}));
   await page.route('**/api/state-maps',route=>{
-    const {state,levels,map}=route.request().postDataJSON();
+    const {state,levels,map,point,plot}=route.request().postDataJSON();
     const menu=fixtures[state];
+    if(state==='Uttar Pradesh' && (point || plot)){
+      if(point){
+        assert.ok(Math.abs(point[0]-1.25)<.025 && Math.abs(point[1]-1.75)<.025);
+      }else assert.equal(plot,'262');
+      return route.fulfill({json:{gis:levels.join(''),id:'sample-id',plot:plot??'261',info:'Sample area',record:'https://upbhulekh.gov.in/'}});
+    }
     if(menu){
       assert.deepEqual(levels,menu.slice(0,levels.length).map(item=>item[0]));
       if(map){
@@ -789,6 +795,20 @@ try {
   assert.deepEqual(await page.locator('[data-state-levels] select').evaluateAll(nodes=>nodes.map(n=>n.value)),['41','08','03','289']);
   assert.equal(await page.locator('a[href^="/signin-with-chatgpt"]').count(),0);
   if (evidence)await page.locator('#other-state-sources').screenshot({path:resolve(evidence,'16-cg-live-map.png')});
+  async function checkUpTap(panel){
+    const image=panel.locator('[data-state-raster] img').first();
+    await image.evaluate(img=>img.decode());
+    const {width,height}=await image.boundingBox();
+    await image.click({position:{x:width/4,y:height/4}});
+    const detail=panel.locator('[data-state-plot]');
+    await detail.filter({hasText:'Plot 261'}).waitFor();
+    assert.match(await detail.textContent(),/Sample area/);
+    assert.match(await panel.locator('[data-state-overlay]').getAttribute('src'),/plot_id=sample-id/);
+    const number=panel.locator('[name=plots]');
+    assert.equal(await number.inputValue(),'261');
+    await number.fill('262');await number.press('Enter');
+    await detail.filter({hasText:'Plot 262'}).waitFor();
+  }
   for(const [state,menu] of Object.entries(fixtures)){
     await click('Home');
     await page.locator('#home-search-form [name=state]').selectOption(state);
@@ -802,8 +822,22 @@ try {
     }
     const selector=state==='Assam'?'[data-state-dag-list]':state==='Uttar Pradesh'?'[data-state-raster]':'[data-state-canvas-box] canvas';
     await home.locator(selector).waitFor();
+    if(state==='Uttar Pradesh'){
+      await checkUpTap(home);
+      const picker=page.locator('#home-search-form [name=state]');
+      if(await picker.evaluate(el=>CSS.supports('appearance','base-select') && !!el)){
+        assert.equal(await picker.evaluate(el=>getComputedStyle(el).appearance),'base-select');
+        await picker.click();
+        const option=picker.locator('option').filter({hasText:/^Manipur$/});
+        await option.hover();
+        assert.equal(await option.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(163, 55, 98)');
+        if(evidence)await page.screenshot({path:resolve(evidence,'18-state-picker.png')});
+        await page.keyboard.press('Escape');
+      }
+    }
     await click('Village maps');
     await page.locator('#other-state-sources '+selector).waitFor();
+    if(state==='Uttar Pradesh')await checkUpTap(page.locator('#other-state-sources'));
     assert.deepEqual(await page.locator('#other-state-sources [data-state-levels] select').evaluateAll(nodes=>nodes.map(n=>n.value)),menu.map(item=>item[0]));
   }
   // Balipada: a single resolved path fills both official forms and travels between tabs.
