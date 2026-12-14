@@ -50,3 +50,40 @@ test('a probable localized official label requires a choice',async()=>{
   assert.equal(matchOfficialLocation(options,undefined,'Tangerghat'),undefined);
   assert.equal(suggestOfficialLocations(options,'Tangerghat',sanscript)[0]?.code,'289');
 });
+
+test('local-script directory matches require a unique spelling in the current menu',async()=>{
+  const {createRequire}=await import('node:module');
+  const sanscript=createRequire(import.meta.url)('../dist/vendor/sanscript.js');
+  const {suggestOfficialLocations}=await import('../dist/state-map-location.mjs');
+  for(const [name,label] of [['Tangarghat','टांगरघाट'],['Akola','अकोला'],['Pune','पुणे'],
+    ['Bardes','बारदेस'],['Balipada','ବାଲିପଡ଼ା'],['Guwahati','গুৱাহাটী'],['Raipur','रायपुर']]){
+    const options=[{code:'007',label}];
+    assert.equal(matchOfficialLocation(options,undefined,name,sanscript)?.code,'007',name);
+    assert.equal(matchOfficialLocation([{code:'007',label:name}],undefined,label,sanscript)?.code,'007');
+    assert.equal(matchOfficialLocation([...options,{code:'008',label}],undefined,name,sanscript),undefined);
+    assert.equal(matchOfficialLocation(options,'008',name,sanscript),undefined);
+  }
+  const menu=[{code:'05',label:'আলিপুৰ',aliases:['Alipur']}];
+  assert.equal(matchOfficialLocation(menu,null,'Alipur',sanscript)?.code,'05');
+  assert.equal(matchOfficialLocation(menu,null,'Alipor',sanscript),undefined);
+  assert.equal(suggestOfficialLocations(menu,'Alipor',sanscript)[0]?.code,'05');
+  assert.equal(matchOfficialLocation([{code:'5',label:'Puna'}],null,'Pune',sanscript),undefined);
+  assert.equal(matchOfficialLocation([{code:'01',label:'Akola'},{code:'02',label:'अकोला'}],null,'Akola',sanscript),undefined);
+  assert.equal(matchOfficialLocation([{code:'1',label:'Akola'}],null,'Ak',sanscript),undefined);
+});
+
+test('a saved path is scoped to the state and validated parent codes, including leading zeroes',async()=>{
+  const {selectedPlaces}=await import('../dist/shared-villages.mjs');
+  const {savedDirectoryCode}=await import('../dist/state-map-location.mjs');
+  const place={...tangarghat,id:'example',officialPath:['41','08','03','028']};
+  const saved=rememberPlace(place);
+  try{
+    assert.deepEqual(saved.officialPath,place.officialPath);
+    assert.equal(savedDirectoryCode(saved,'Chhattisgarh',['41','08','03']),'028');
+    assert.equal(savedDirectoryCode(saved,'Bihar',['41']),undefined);
+    assert.equal(savedDirectoryCode(saved,'Chhattisgarh',['41','09']),undefined);
+    assert.equal(savedDirectoryCode({...saved,officialPath:['41','08']},'Chhattisgarh',[]),undefined);
+    assert.deepEqual(rememberPlace({...tangarghat,id:'example'}).officialPath,place.officialPath);
+    assert.equal(selectedPlaces().length,1);
+  }finally{forgetPlace(placeKey(saved));}
+});

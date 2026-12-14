@@ -745,6 +745,9 @@ try {
   assert.deepEqual(await page.locator('[data-odisha-field]').evaluateAll(nodes=>nodes.map(n=>n.value)),['19','3','8','79']);
   await page.locator('[data-alternate]>summary').click();
   if(evidence)await page.locator('[data-odisha-lookup]').screenshot({path:resolve(evidence,'15-kapaleswar-directory.png')});
+  // Start this matrix without earlier manual paths from the isolated source tests.
+  await page.evaluate(()=>localStorage.clear());
+  await page.goto(url.href);
   const fixtures={
     Goa:[['01','North Goa'],['30010002','Bardez'],['40113000','Aldona'],['000VILLAGE','Village sheet']],
     Bihar:[['07','Araria'],['02','Forbesganj'],['08','Narpatganj'],['0696','Ajitnagar(235)'],['SS','Special Survey'],['00','First map'],['00','00']],
@@ -818,7 +821,16 @@ try {
       await page.locator('#village-finder [data-village]').filter({hasText:state==='Bihar'?'Narpatganj':'Agra'}).first().click();
     }else{
       await home.locator('summary').first().click();
-      for(const [i,[code]] of menu.entries())await home.locator('[data-state-levels] select').nth(i).selectOption(code);
+      for(const [i,[code]] of menu.entries()){
+        const field=home.locator('[data-state-levels] select').nth(i);
+        if(state==='Maharashtra' && i===1){
+          await field.locator('option[value="05"]').waitFor({state:'attached'});
+          await home.locator('[data-directory-filter] summary').click();
+          await home.locator('[data-directory-filter] input').fill('अकोला');
+          await home.locator('[data-directory-filter] button').filter({hasText:'Akola'}).click();
+          assert.equal(await field.inputValue(),code);
+        }else await field.selectOption(code);
+      }
     }
     const selector=state==='Assam'?'[data-state-dag-list]':state==='Uttar Pradesh'?'[data-state-raster]':'[data-state-canvas-box] canvas';
     await home.locator(selector).waitFor();
@@ -838,6 +850,19 @@ try {
     await click('Village maps');
     await page.locator('#other-state-sources '+selector).waitFor();
     if(state==='Uttar Pradesh')await checkUpTap(page.locator('#other-state-sources'));
+    for(const tab of ['Plot records','Records of Rights']){
+      await click(tab);
+      await page.locator('#other-state-sources [data-state-load]:visible').waitFor();
+      assert.equal(await page.locator('#official-state').inputValue(),state);
+      assert.deepEqual(await page.locator('#other-state-sources [data-state-levels] select').evaluateAll(nodes=>nodes.map(n=>n.value)),menu.map(item=>item[0]));
+    }
+    await click('Home');
+    await page.locator('#home-directory '+selector).waitFor();
+    if(state==='Maharashtra'){
+      await page.reload();
+      await page.locator('#home-directory '+selector).waitFor();
+      assert.equal(await page.locator('#home-search-form [name=village]').inputValue(),'Village');
+    }
     assert.deepEqual(await page.locator('#other-state-sources [data-state-levels] select').evaluateAll(nodes=>nodes.map(n=>n.value)),menu.map(item=>item[0]));
   }
   // Balipada: a single resolved path fills both official forms and travels between tabs.
