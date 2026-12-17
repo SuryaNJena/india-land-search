@@ -97,6 +97,12 @@ to the public homepage, while the embedded tour uses its own controls.
     Standalone demo → × Exit demo or brand link → normal Home
     Embedded tour   → End tour or Finish        → original page
 
+    Demo or tour → village → reviewed spellings → search hits
+                                                    ↓
+    Sample PDF ← checked khatas ← Plot Info ← matched parcels
+
+    Real workspace → sheet → optional geographic overlay and reference pin
+
 ## Manuals and architecture
 
 ### CP1 and CP2
