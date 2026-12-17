@@ -35,6 +35,20 @@ try {
   page.on('pageerror', error => {errors.push(error.message);console.error(error.stack);});
   const click = name => page.getByRole('button',{name,exact:true}).click();
   await page.goto(url.href);
+  const coverage = page.getByRole('region',{name:'State coverage'});
+  const matrix = coverage.getByRole('link',{name:'GitHub support matrix'});
+  assert.equal(await matrix.getAttribute('href'),'https://github.com/SuryaNJena/india-land-search/blob/main/README.md#state-and-territory-coverage');
+  assert.equal(await coverage.locator('span').textContent(),'Assam, Bihar, Chhattisgarh, Goa, Maharashtra, Odisha, Uttar Pradesh');
+  for (const width of [1440,320,390]) {
+    await page.setViewportSize({width,height:844});
+    assert.ok(await coverage.evaluate(el=>el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().right<=innerWidth));
+    assert.ok(await matrix.isVisible());
+    if (evidence) {
+      await mkdir(evidence,{recursive:true});
+      await coverage.screenshot({path:resolve(evidence,`20-coverage-${width}.png`)});
+    }
+  }
+  await page.setViewportSize({width:1440,height:1000});
   await click('Take a tour');
   const tour=page.getByRole('dialog');
   await tour.frameLocator('iframe').locator('body.tour-document').waitFor();
@@ -55,6 +69,7 @@ try {
   assert.equal(await page.locator('#nav-toggle').getAttribute('aria-expanded'),'false');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await click('Start with a name');
+  assert.ok(await matrix.isVisible());
   await page.getByLabel('Names or surnames').fill('Jena');
   await click('Continue to villages');
   await page.getByLabel('State or union territory').selectOption('Odisha');
@@ -285,6 +300,8 @@ try {
   await click('Remove selected');
   await saved.first().waitFor({state:'detached'});
   await page.goto(new URL('?demo=1',url).href);
+  await page.locator('#home-pivots').waitFor();
+  assert.equal(await coverage.count(),0);
   await click('Village maps');
   await page.getByRole('link',{name:'Exit demo',exact:true}).click();
   assert.equal(new URL(page.url()).search,'');
