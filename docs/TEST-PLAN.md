@@ -94,7 +94,8 @@ to the public homepage, while the embedded tour uses its own controls.
 
     Name Matching → type or edit names → review spellings → save to this browser
                                                         → use on Home → search records
-    Standalone demo → exit or brand link → normal Home
+    Standalone demo → × Exit demo or brand link → normal Home
+    Embedded tour   → End tour or Finish        → original page
 
 ## Manuals and architecture
 

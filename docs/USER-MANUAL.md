@@ -3,8 +3,8 @@
 [Open GitHub Pages](https://suryanjena.github.io/india-land-search/) or use [ChatGPT Sites](https://landreview-odisha.thinwave16.chatgpt.site/).
 You can start a live Odisha lookup without importing a workspace. Use **Take a
 tour** to practise with fictional records. The standalone demo also opens from
-the URL printed by the portable ZIP. Click the **×** or India Land Search logo
-to leave it.
+the URL printed by the portable ZIP. Choose **× Exit demo** in the header or
+select the India Land Search logo to return to Home.
 
 ## Find land records by name
 

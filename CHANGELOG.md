@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.2.1
+
+- Use **× Exit demo** on any standalone demo tab to return to Home. The label stays visible on phones and the control works with a keyboard.
+
+## v0.2.0
+
+- See the seven live village directories on Home and open the [support matrix](README.md#state-and-territory-coverage) for feature coverage by state.
+
 ## v0.1.6
 
 - Choose an official location once and reuse it across four views in all seven live directories. Filter loaded choices in English or local script and review ambiguous matches.

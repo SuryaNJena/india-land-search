@@ -35,6 +35,8 @@ try {
   page.on('pageerror', error => {errors.push(error.message);console.error(error.stack);});
   const click = name => page.getByRole('button',{name,exact:true}).click();
   await page.goto(url.href);
+  const exitDemo = page.getByRole('link',{name:'Exit demo',exact:true});
+  assert.equal(await exitDemo.count(),0);
   const coverage = page.getByRole('region',{name:'State coverage'});
   const matrix = coverage.getByRole('link',{name:'GitHub support matrix'});
   assert.equal(await matrix.getAttribute('href'),'https://github.com/SuryaNJena/india-land-search/blob/main/README.md#state-and-territory-coverage');
@@ -52,6 +54,7 @@ try {
   await click('Take a tour');
   const tour=page.getByRole('dialog');
   await tour.frameLocator('iframe').locator('body.tour-document').waitFor();
+  assert.equal(await tour.frameLocator('iframe').locator('#demo-exit').isVisible(),false);
   assert.equal(await tour.frameLocator('iframe').locator('.sidebar').isVisible(),false);
   const advance=tour.getByRole('button',{name:'Next'});
   await advance.click();
@@ -303,8 +306,21 @@ try {
   await page.locator('#home-pivots').waitFor();
   assert.equal(await coverage.count(),0);
   await click('Village maps');
-  await page.getByRole('link',{name:'Exit demo',exact:true}).click();
-  assert.equal(new URL(page.url()).search,'');
+  await page.getByRole('heading',{name:'Village maps',exact:true,level:1}).waitFor();
+  assert.match(await exitDemo.innerText(),/×\s*Exit demo/);
+  for (const width of [320,768,1440]) {
+    await page.setViewportSize({width,height:900});
+    const box = await exitDemo.boundingBox();
+    assert.ok(box.height>=44 && box.width>=44 && box.x>=0 && box.x+box.width<=width);
+    assert.ok(await exitDemo.evaluate(el=>el.scrollWidth<=el.clientWidth && el.closest('header').scrollWidth<=el.closest('header').clientWidth));
+    if (evidence) await page.locator('header.top').screenshot({path:resolve(evidence,`21-exit-demo-${width}.png`)});
+  }
+  await page.setViewportSize({width:1440,height:1000});
+  await exitDemo.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForURL(url.href);
+  await page.locator('#home-pivots').waitFor();
+  assert.equal(await exitDemo.count(),0);
   await page.goto(new URL('?demo=1',url).href);
   await page.getByRole('link',{name:'India Land Search',exact:true}).click();
   assert.equal(new URL(page.url()).search,'');

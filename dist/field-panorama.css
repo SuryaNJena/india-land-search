@@ -58,9 +58,21 @@ html:has(body.tour-document){scrollbar-width:thin;scrollbar-color:#875371 #30203
 .sidebar .nav .nav-copy{display:grid;gap:3px;width:auto;min-width:0;text-align:left}
 .nav-purpose{color:#dfc5d7;font-size:11px;line-height:1.3;font-weight:400}
 .top{position:relative}
-.top:has(.demo-exit:not([hidden])){padding-right:58px}
-.demo-exit{position:absolute;top:0;right:0;display:grid;place-items:center;width:48px;height:48px;font:500 34px/1 "Segoe UI",sans-serif;color:white;background:#a33762;text-decoration:none}
+.top:has(.demo-exit:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 16px}
+.top:has(.demo-exit:not([hidden]))>div:first-child{grid-row:1/3}
+.demo-exit{display:inline-flex;align-items:center;justify-self:end;gap:8px;min-height:48px;padding:0 14px;font-size:1rem;font-weight:600;color:white;background:#a33762;text-decoration:none}
+.demo-exit span{font:400 28px/1 "Segoe UI",sans-serif}
 .demo-exit:hover,.demo-exit:focus-visible{background:#be4676}
+.demo-exit:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+@media(max-width:1100px){
+  .top:has(.demo-exit:not([hidden]))>div:first-child{grid-row:auto}
+  .demo-exit:not([hidden])+.top-actions{grid-column:1/-1}
+}
+@media(max-width:600px){
+  .top:has(.demo-exit:not([hidden]))>div:first-child{display:contents}
+  .top:has(.demo-exit:not([hidden])) h1{grid-column:1/-1;margin:0}
+  .demo-exit{grid-area:1/2}
+}
 .name-library{max-width:920px}
 .name-library>p{margin:6px 0 12px}
 .name-library .label:has(select){max-width:350px}
