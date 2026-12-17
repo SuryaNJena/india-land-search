@@ -45,8 +45,8 @@ The v0.1.3 PRs and deployment runs verify outcomes. Their later model and effort
 ## Quick judge walkthrough
 
 1. Open the [fictional demo](https://suryanjena.github.io/india-land-search/?demo=1). Choose **Find sample village**, then **Anandapur Sample** in Cuttack. The location fields fill from that selection.
-2. Enter `Jena` under **Names or surnames**. Open **Review name variants**, select the spellings you want to include, and choose **Search loaded records**.
-3. Choose **Open matched map** to see the coloured parcels, then **Export map PDF**. Back on **Home**, choose **Open sample RoRs** and **Download selected RoRs (PDF)** for the combined front and back pages.
+2. Choose **Review name variants**, review the Odia spellings for Asha Jena and Gopal Yena, then choose **Search loaded records**.
+3. Choose **Show matches on map** and **Export map PDF**. Select **Plot 108**, check Khata 9 and choose **View sample RoR**. Add Khata 10 and choose **Download selected RoRs (PDF)** for the four combined pages.
 
 The demo uses fictional records that are bundled with the release. The tagged CI run publishes `LandReview-browser-evidence` with screenshots and the sample PDFs while the artifact is retained. [Tagged CI run](https://github.com/SuryaNJena/india-land-search/actions/runs/46073636271) · [User manual](USER-MANUAL.md)
 
