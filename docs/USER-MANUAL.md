@@ -8,6 +8,10 @@ to leave it.
 
 ## Find land records by name
 
+The banner on **Home** lists states with live village directories. Open the
+[GitHub support matrix](../README.md#state-and-territory-coverage) to check
+which maps, plot details and records are available for each state or territory.
+
 1. Open **Home**. Choose **Find villages** to start with a place or **Start with a name** for the guided search.
 2. Enter a name or surname. Check the suggested spellings and name orders that match your intent. **Name Matching** lets you type in Odia, edit the list, and save it in this browser. Select **Use on Home** to carry the reviewed list into your search.
 3. Type a village name or find it on the atlas. In Odisha, click a district to see its villages, or use the district dropdown. Select one or more villages. If there are several possible official matches, verify the district and tahasil before choosing.

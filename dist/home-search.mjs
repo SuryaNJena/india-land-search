@@ -21,6 +21,8 @@ import {demoPlace} from './demo.mjs';
 const storageKey = 'landreview.home-search';
 const fields = {district:'District', tehsil:'Tehsil / taluk', ri:'RI / revenue circle', village:'Villages'};
 const count = new Intl.NumberFormat('en-IN');
+// Odisha uses its own Bhulekh directory. Other live directories declare their levels.
+const directoryStates = ['Odisha', ...Object.keys(stateSources).filter(state => stateSources[state].levels?.length)].sort();
 const demoSession=new URLSearchParams(globalThis.location?.search??'').get('demo')==='1';
 let criteria=criteriaFrom();
 if (!demoSession) {
@@ -67,7 +69,14 @@ export function renderHomeSearch(root, {workspace, escape, tag, openPlot, openMa
   }
   root.classList.add('field-panorama-home');
   root._tabGlide?.destroy();
-  root.innerHTML = `<nav id="home-pivots" aria-label="Search approach"><button type="button" data-home-mode="village" aria-pressed="true">Find villages</button><button type="button" data-home-mode="family" aria-pressed="false">Start with a name</button></nav>
+  const coverage = workspace?.demo ? '' : `
+    <section class="state-coverage" aria-label="State coverage">
+      <div><strong>${runtime.hosted ? 'Live village directories' : 'Village directories on the live site'}</strong>
+        <span>${escape(directoryStates.join(', '))}</span></div>
+      <a href="https://github.com/SuryaNJena/india-land-search/blob/main/README.md#state-and-territory-coverage" target="_blank" rel="noopener noreferrer">GitHub support matrix <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+    </section>`;
+  root.innerHTML = `${coverage}
+    <nav id="home-pivots" aria-label="Search approach"><button type="button" data-home-mode="village" aria-pressed="true">Find villages</button><button type="button" data-home-mode="family" aria-pressed="false">Start with a name</button></nav>
     <div class="card-head"><div><h2>Search names in land records</h2><p>Choose a state and enter a surname or full name. Add a district, tehsil, RI, or village if you know it.</p></div></div>
     <div class="panorama-explorer"><div id="home-atlas" ${workspace?.demo?'hidden':''}></div><details open class="live-location" id="village-finder"></details></div>
     <details id="home-directory" class="live-location" hidden><summary></summary><div data-home-official></div></details>
