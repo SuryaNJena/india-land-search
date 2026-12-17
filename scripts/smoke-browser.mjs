@@ -318,7 +318,9 @@ try {
   await page.setViewportSize({width:1440,height:1000});
   await exitDemo.focus();
   await page.keyboard.press('Enter');
-  assert.equal(new URL(page.url()).search,'');
+  await page.waitForURL(url.href);
+  await page.locator('#home-pivots').waitFor();
+  assert.equal(await exitDemo.count(),0);
   await page.goto(new URL('?demo=1',url).href);
   await page.getByRole('link',{name:'India Land Search',exact:true}).click();
   assert.equal(new URL(page.url()).search,'');
