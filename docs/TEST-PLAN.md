@@ -181,3 +181,10 @@ against the extracted portable build. Its intercepted directory fixtures
 exercise seven states, including Maharashtra reload, a two-village Assam
 switch and a retired ID whose label still exists under a different code.
 See `19-local-directory.png` in the browser evidence artifact.
+
+### Home coverage banner
+
+```text
+Odisha + state sources with directory levels → Home banner → GitHub coverage table
+Portal-only states and territories ────────────────────────→ GitHub coverage table
+```
