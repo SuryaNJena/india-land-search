@@ -76,11 +76,12 @@ async function task(message, handler) {
   finally{busy=false;$('status').classList.remove('working');$('import').disabled=false;$('backup').disabled=!workspace;}
 }
 
-let officialVillage, mapSearchHits, revenueHolding;
+let officialVillage, mapSearchHits, revenueHolding, demoKhata;
 const openRevenue=holding=>{revenueHolding=holding;navigate('revenue');};
-function navigate(view,{village,hits}={}) {
+function navigate(view,{village,hits,khata}={}) {
   $('nav-toggle').setAttribute('aria-expanded','false');
   if (view === selected && !village && !hits) { status(); return Promise.resolve(); }
+  demoKhata=khata;
   selected=view; officialVillage=village; mapSearchHits=hits; status(); return renderPage();
 }
 function matchingCount(kind) { return matches.filter(m=>kind==='full'?m.fullSelected:m.surnameSelected).length; }
@@ -118,9 +119,29 @@ function overview() {
     $('go-portals').onclick=()=>navigate('portals');
     return;
   }
-  const count = workspace?.rows.length ?? 0, first = maps()[0];
-  const guide=workspace.demo?`<section class="card demo-guide"><h2>Guided India Land Search demo</h2><p>All example holdings, maps, and RoRs are fictional. This demo runs entirely in this tab.</p><div class="actions"><button type="button" class="button primary" id="demo-place">Find sample village</button><button type="button" class="button secondary" id="demo-names">Review name variants</button><button type="button" class="button secondary" id="demo-map">Open matched map</button><button type="button" class="button secondary" id="demo-ror">Open sample RoRs</button><a class="button secondary" href="?">Return to India Land Search</a></div></section>`:'';
-  $('view').innerHTML=`${guide}${search}<section class="hero"><div><h2>${escape(workspace.title)}</h2><p>${workspace.demo?'Explore the workflow with fictional plots.':'Review parcel matches, inspect source text, and export maps and Records of Rights.'}</p><div class="actions"><button class="button primary" id="review-plots">Review plots</button></div></div><canvas id="hero-map" width="420" height="220" aria-label="Decorative parcel map"></canvas></section>
+  if (workspace.demo) {
+    $('view').innerHTML=`<section class="card demo-guide"><h2>Find a family’s land</h2><p>Choose Anandapur Sample, review the names and search the 12 fictional plots. Open the matches on the map to see each plot’s khata and sample Record of Rights.</p><div class="actions"><button type="button" class="button primary" id="demo-place">Find sample village</button><button type="button" class="button secondary" id="demo-names">Review name variants</button></div></section>${search}`;
+    const chooseSample=mountSearch();
+    $('demo-place').addEventListener('click',()=>{
+      const finder=$('village-finder');
+      finder.open=true;
+      const input=finder.querySelector('input[type="search"]');
+      input.value=demoPlace.village;
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+      input.focus();
+    });
+    $('demo-names').addEventListener('click',()=>{
+      chooseSample();
+      const input=$('home-search-form').elements.namedItem('names');
+      input.value='Asha Jena\nGopal Yena';
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+      $('select-spellings')?.click();
+      $('variant-heading')?.focus();
+    });
+    return;
+  }
+  const count = workspace.rows.length, first = maps()[0];
+  $('view').innerHTML=`${search}<section class="hero"><div><h2>${escape(workspace.title)}</h2><p>Review parcel matches, inspect source text, and export maps and Records of Rights.</p><div class="actions"><button class="button primary" id="review-plots">Review plots</button></div></div><canvas id="hero-map" width="420" height="220" aria-label="Decorative parcel map"></canvas></section>
   <div class="stats">${metric(count,'Plot entries')}${metric(matchingCount('surname'),'Surname criteria')}${metric(matchingCount('full'),'Specific-name criteria','accent')}${metric(Object.keys(workspace?.pdfs||{}).length,'Saved RoR PDFs')}</div>
   <div class="layout"><section class="card"><div class="card-head"><div><h2>Village overview</h2><p>${first?`${escape(first.name)} · Sheet ${escape(first.sheet)}`:'Parcel geometry from your workspace'}</p></div><button class="button secondary" id="go-maps">Open maps</button></div>${first?'<div class="map-frame"><canvas width="850" height="540" id="overview-map" aria-label="Village overview map"></canvas></div>'+legend():empty('Import a workspace with parcel geometry to view a map.')}</section>
   <div class="stack"><section class="card"><div class="card-head"><div><h2>Review criteria</h2><p>${workspace?.rules.useCaste?'Name and source caste labels':'Name matching'}</p></div><button id="go-names" class="button secondary">Edit</button></div><ul class="list"><li>Approved surnames <strong>${workspace?.rules.surnames.length??0}</strong></li><li>Specific name variants <strong>${workspace?.rules.names.length??0}</strong></li><li>Map sheets <strong>${maps().length}</strong></li></ul></section><section class="card"><h2>State portals</h2><p>Find the official land-record service for any state or union territory. Import the files you obtain there.</p><button id="go-portals" class="button secondary">Browse portals</button></section></div></div>`;
@@ -130,22 +151,6 @@ function overview() {
     drawMap($('overview-map'),art.features,first.gis,byKey,{labels:art.features.length<250});
   }
   mountSearch();
-  $('demo-place')?.addEventListener('click',()=>{
-    const finder=$('village-finder');
-    finder.open=true;
-    const input=finder.querySelector('input[type="search"]');
-    input.value=demoPlace.village;
-    input.dispatchEvent(new Event('input',{bubbles:true}));
-    input.focus();
-  });
-  $('demo-names')?.addEventListener('click',()=>{
-    const input=$('home-search-form').elements.namedItem('names');
-    input.value=['Asha Jena','Gopal Yena',...demoNames].join('\n');
-    input.dispatchEvent(new Event('input',{bubbles:true}));
-    $('variant-heading')?.focus();
-  });
-  $('demo-map')?.addEventListener('click',()=>navigate('maps'));
-  $('demo-ror')?.addEventListener('click',()=>navigate('ror'));
   $('review-plots')?.addEventListener('click',()=>navigate('plots'));
   $('go-maps').onclick=()=>navigate('maps');$('go-names').onclick=()=>navigate('names');$('go-portals').onclick=()=>navigate('portals');
 }
@@ -236,6 +241,11 @@ function showPlot(i, searchMatches) {
     $('detail-content').querySelector('pre').after(terms);
   }
   $('get-ror')?.addEventListener('click',()=>download(doc.name,doc.bytes,'application/pdf'));
+  if (workspace.demo) {
+    $('detail-content').querySelector('.ror-upload').remove();
+    $('detail').showModal();
+    return;
+  }
   $('combine').onclick=async()=>{
     const front=$('front-upload').files[0],back=$('back-upload').files[0];
     if(!front||!back){$('ror-status').textContent='Choose a front and a back PDF.';return;}
@@ -321,7 +331,11 @@ function mapView(searchHits) {
     }));
     const source=sheet.captured||geometry.captured;
     $('sheet-source').textContent=source?'BhuNaksha geometry captured '+source+'. Plot Info comes from loaded records.':'';
-    viewer=mountWorkspaceSheet($('workspace-sheet'),{sheet,geometry,highlights:()=>matchesMap,
+    const demo=workspace.demo ? {
+      khatas:new Set(workspace.rows.filter(row=>workspace.pdfs[parcelKey(row)]).map(row=>row.khata)),
+      open:khata=>navigate('ror',{khata})
+    } : undefined;
+    viewer=mountWorkspaceSheet($('workspace-sheet'),{sheet,geometry,demo,highlights:()=>matchesMap,
       plain:()=>$('plain-map').checked,rows,escape,tag,inspect:showPlot,pinState});
   }
   $('map-sheet').onchange=event=>{mapSheet=event.target.value;openSheet();};
@@ -345,8 +359,8 @@ function ror() {
   }
   const indices=matches.flatMap((m,i)=>m.fullSelected?[i]:[]);
   const holdings=savedHoldings(indices.map(i=>workspace.rows[i]),workspace?.pdfs);
-  const choice=holdings.length?`<fieldset class="holding-choices"><legend>Choose khatas for the combined PDF</legend>${holdings.map((holding,i)=>`<label class="check"><input type="checkbox" data-holding="${i}" ${holding.document?'checked':'disabled'}> ${escape(holding.village)} · Khata ${escape(holding.khata)} · ${escape(holding.plots.join(', '))}${holding.document?'':' · PDF missing'}</label>`).join('')}</fieldset>`:'';
-  $('view').innerHTML=`${officialLookup()}<section class="card"><div class="card-head"><div><h2>Specific-name selection</h2><p>Download the saved front-and-back PDFs and the index for the current selection.</p></div><div class="actions"><button id="ror-combined" class="button primary">Download selected RoRs (PDF)</button><button id="ror-export" class="button secondary" ${indices.length?'':'disabled'}>Export RoR ZIP</button></div></div>${choice}<div id="ror-results"></div></section>`;
+  const choice=holdings.length?`<fieldset class="holding-choices"><legend>Choose khatas for the combined PDF</legend>${holdings.map((holding,i)=>`<label class="check"><input type="checkbox" data-holding="${i}" ${!holding.document?'disabled':!demoKhata||holding.khata===demoKhata?'checked':''}> ${escape(holding.village)} · Khata ${escape(holding.khata)} · ${escape(holding.plots.join(', '))}${holding.document?'':' · PDF missing'}</label>`).join('')}</fieldset>`:'';
+  $('view').innerHTML=`${officialLookup()}<section class="card"><div id="ror-selection"><div class="card-head"><div><h2>${workspace.demo?'Sample Records of Rights':'Specific-name selection'}</h2><p>${workspace.demo?'Each checked khata adds its front page and plot schedule to the PDF.':'Download the saved front-and-back PDFs and the index for the current selection.'}</p></div><div class="actions"><button id="ror-combined" class="button primary">Download selected RoRs (PDF)</button><button id="ror-export" class="button secondary" ${indices.length?'':'disabled'}>Export RoR ZIP</button></div></div>${choice}</div><div id="ror-results"></div></section>`;
   const picked=()=>[...$('view').querySelectorAll('[data-holding]:checked')].map(box=>holdings[Number(box.dataset.holding)]);
   const update=()=>$('ror-combined').disabled=!picked().length;
   $('view').querySelector('.holding-choices')?.addEventListener('change',update);
@@ -466,6 +480,7 @@ $('file').onchange=()=>{const file=$('file').files[0],state=importState;$('file'
 $('backup').onclick=()=>task('Building workspace backup…',async()=>{download('India_Land_Search_Workspace_Backup.zip',await zipWorkspace(workspace));status('Workspace backup downloaded.');});
 if (demoSession) {
   $('import').hidden=true;
+  $('backup').hidden=true;
   await task('Loading fictional records…',async()=>{await activate(await loadDemoWorkspace());render();});
 } else {
   render();

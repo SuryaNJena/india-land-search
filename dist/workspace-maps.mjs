@@ -40,8 +40,9 @@ export async function withPublicGeometry(workspace, load=publicGeometry) {
   return {...workspace,geometry,summary};
 }
 
-export function mountWorkspaceSheet(root,{sheet,geometry,highlights,plain,rows,escape,tag,inspect,pinState}) {
-  root.innerHTML='<div class="bhu-controls"><div class="actions" role="group" aria-label="Map zoom">'+
+export function mountWorkspaceSheet(root,{sheet,geometry,highlights,plain,rows,escape,tag,inspect,pinState,demo}) {
+  root.innerHTML=(demo?'<div class="actions demo-plots" role="group" aria-label="Matching plots"><strong>Matching plots</strong></div>':'')+
+    '<div class="bhu-controls"><div class="actions" role="group" aria-label="Map zoom">'+
     '<button class="button secondary" type="button" data-zoom-in aria-label="Zoom in">+</button>'+
     '<button class="button secondary" type="button" data-zoom-out aria-label="Zoom out">−</button>'+
     '<button class="button secondary" type="button" data-fit>Fit sheet</button><output aria-label="Map scale">100%</output></div>'+
@@ -51,10 +52,12 @@ export function mountWorkspaceSheet(root,{sheet,geometry,highlights,plain,rows,e
     '<div class="bhu-map-review"><div class="map-frame bhu-interactive">'+
     '<canvas id="map" tabindex="0" width="1100" height="720" aria-label="Parcel sheet. Use plus or minus to zoom and arrow keys to pan. Select a parcel or use Find plot."></canvas></div>'+
     '<section class="bhu-plot-info" aria-label="Plot Info" aria-live="polite" hidden></section></div>'+
-    '<div class="legend"><span><i class="bhu-selected-swatch"></i>Selected plot</span><span>Plot numbers appear from 200% zoom where there is room.</span></div>'+
-    '<details data-geo><summary>Geographic parcels and reference pin</summary><label class="label">Add WGS84 parcel GeoJSON for this sheet'+
+    '<div class="legend"><span><i class="bhu-selected-swatch"></i>Selected plot</span>'+
+    (demo ? '<span><i class="demo-match-swatch"></i>Name match</span>' : '')+
+    '<span>Plot numbers appear from 200% zoom where there is room.</span></div>'+
+    (demo?'':'<details data-geo><summary>Geographic parcels and reference pin</summary><label class="label">Add WGS84 parcel GeoJSON for this sheet'+
     '<input type="file" accept=".json,.geojson,application/geo+json"></label><p class="muted">Include this sheet’s map code and a matching parcel ID or exact plot number.</p>'+
-    '<p data-geo-status role="status"></p><div data-geo-map></div></details>';
+    '<p data-geo-status role="status"></p><div data-geo-map></div></details>');
   const get=selector=>root.querySelector(selector);
   const canvas=get('canvas'), panel=get('section'), fit=get('[data-fit]'), output=get('output');
   const plus=get('[data-zoom-in]'), minus=get('[data-zoom-out]');
@@ -84,14 +87,21 @@ export function mountWorkspaceSheet(root,{sheet,geometry,highlights,plain,rows,e
     const result=highlights().get(key);
     const match=['surname','full'].includes(result?.level);
     const terms=(result?.[result.level]??[]).join(' · ');
+    const sampleRecord=demo?.khatas.has(row?.khata);
     panel.hidden=false;
     panel.innerHTML='<h3>Plot Info · '+escape(number)+'</h3>'+
       (match?'<p class="bhu-plot-match">Name match'+(terms?' · '+escape(terms):'')+'</p>':'')+
       (row?.khata?'<p>Khata '+escape(row.khata)+'</p>':'')+
       (row?.area_acres?'<p>'+escape(row.area_acres)+' acres</p>':'')+
       '<p class="bhu-plot-source">'+escape(row?.info||'Plot Info is unavailable in this workspace.')+'</p>'+
-      (record?'<div class="actions">'+tag(row.front,'Official RoR front')+tag(row.back,'Official RoR back')+
+      (demo ? (sampleRecord ? '<button type="button" class="button primary" data-demo-ror>View sample RoR</button>' :
+        '<p>No sample RoR for this plot. Try a matching plot above.</p>') :
+      record?'<div class="actions">'+tag(row.front,'Official RoR front')+tag(row.back,'Official RoR back')+
       '<button type="button" class="plain-link" data-record>Open full record</button></div>':'');
+    if (demo) {
+      root.querySelectorAll('[data-demo-plot]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.demoPlot===number)));
+      get('[data-demo-ror]')?.addEventListener('click',()=>demo.open(row.khata));
+    }
     get('[data-record]')?.addEventListener('click',()=>inspect(record.index));
     if (center && projection) {
       const target=parcelFocus(feature,projection);
@@ -153,9 +163,24 @@ export function mountWorkspaceSheet(root,{sheet,geometry,highlights,plain,rows,e
     const hit=paths.findLast(({path})=>context.isPointInPath(path,x,y,'evenodd'));
     if (hit) select(hit.feature);
   };
+  if (demo) {
+    const group=get('.demo-plots');
+    const results=features.filter(feature=>highlights().get(keyOf(feature))?.level==='full');
+    for (const feature of results) {
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='button secondary';
+      button.dataset.demoPlot=feature.properties.kide;
+      button.textContent='Plot '+feature.properties.kide;
+      button.onclick=()=>select(feature);
+      group.append(button);
+    }
+    group.hidden=!results.length;
+    if (results.length) select(results[0]);
+  }
   const geo=get('[data-geo]');
   function showGeography() {
-    if (!geo.open) return;
+    if (!geo?.open) return;
     unmount?.();
     const selectedParcels=new Map();
     for (const feature of features) {
@@ -164,11 +189,11 @@ export function mountWorkspaceSheet(root,{sheet,geometry,highlights,plain,rows,e
     }
     unmount=mountParcelBasemap(get('[data-geo-map]'),{geographic,highlights:selectedParcels,pinState,localOnly:true});
   }
-  geo.ontoggle=()=>{
+  if (geo) geo.ontoggle=()=>{
     if (geo.open) showGeography();
     else {unmount?.();unmount=undefined;}
   };
-  get('input[type=file]').onchange=async event=>{
+  if (geo) geo.querySelector('input[type=file]').onchange=async event=>{
     const input=event.currentTarget, file=input.files[0], message=get('[data-geo-status]');
     input.value='';
     if (!file) return;

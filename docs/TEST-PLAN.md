@@ -97,6 +97,19 @@ to the public homepage, while the embedded tour uses its own controls.
     Standalone demo → × Exit demo or brand link → normal Home
     Embedded tour   → End tour or Finish        → original page
 
+    Demo or tour → village → reviewed spellings → search hits
+                                                    ↓
+    Sample PDF ← checked khatas ← Plot Info ← matched parcels
+
+    Real workspace → sheet → optional geographic overlay and reference pin
+
+Run `node --test tests/demo.test.mjs` and the Chromium smoke suite. Clearing
+all sample variants should keep the tour on the results step with a route
+back to review. Selecting both names should yield five plots. Verify plot
+102 opens Khata 10, Back restores plot 102, and plot 108 opens Khata 9.
+Review `22-tour-matched-plot.png` in the browser evidence. Only the real
+workspace fixture should offer a GeoJSON upload and coordinate pin.
+
 ## Manuals and architecture
 
 ### CP1 and CP2

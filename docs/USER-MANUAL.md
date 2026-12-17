@@ -6,6 +6,17 @@ tour** to practise with fictional records. The standalone demo also opens from
 the URL printed by the portable ZIP. Choose **× Exit demo** in the header or
 select the India Land Search logo to return to Home.
 
+### Try the sample search
+
+Choose **Find sample village** and select **Anandapur Sample**. Choose
+**Review name variants**, check the spellings and select **Search loaded records**.
+Choose **Show matches on map**, then select a highlighted plot. For example,
+plot 101 belongs to Khata 9. Open its sample Record of Rights (RoR) and download
+both pages. You can check both khatas to combine them into one PDF.
+
+The sample sheet has no geographic coordinates. Reference pins and GeoJSON
+imports are available outside the demo on workspace sheets.
+
 ## Find land records by name
 
 The banner on **Home** lists states with live village directories. Open the

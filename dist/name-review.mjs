@@ -16,10 +16,10 @@ export function saveNameApproval(approval) {
   } catch { /* Review remains available in this tab. */ }
 }
 
-export function mountNameReview(root, escape, onEdit, persistent = true, observe, initialApproval) {
+export function mountNameReview(root, escape, onEdit, persistent = true, observe, initialApproval, seed = {}) {
   let state='', text='', choice='', drafts=[], approval, evidenceTimer;
   const remembered=()=>persistent?saved:initialApproval;
-  const dictionaries={}, requested=new Set();
+  const dictionaries={...seed}, requested=new Set();
   const signature = () => JSON.stringify([state,searchTerms(text).map(normalize),choice]);
   const languages = () => choice ? [choice] : suggestedLanguages(state);
   const options = Object.entries(recordLanguages).toSorted(([,a],[,b])=>a[0].localeCompare(b[0]));
@@ -85,7 +85,7 @@ export function mountNameReview(root, escape, onEdit, persistent = true, observe
         if (!download) continue;
         requested.add(language);
         void download.then(dictionary=>{
-          dictionaries[language]=dictionary;
+          dictionaries[language]=seed[language] ? {...dictionary,...seed[language]} : dictionary;
           if (root.isConnected && languages().includes(language)) update(state,text);
         },()=>{ /* Curated and phonetic suggestions remain available. */ });
       }
