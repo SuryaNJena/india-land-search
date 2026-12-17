@@ -6,6 +6,7 @@ export const demoPlace = {
   village:'Anandapur Sample', local:'ଆନନ୍ଦପୁର ନମୁନା', aliases:['Demo village']
 };
 export const demoNames = ['ଆଶା ଜେନା','ଗୋପାଳ ଯେନା'];
+export const demoDictionary = {or:{asha:['ଆଶା'],gopal:['ଗୋପାଳ']}};
 
 export function makeDemoWorkspace() {
   const gis='DEMO-01';

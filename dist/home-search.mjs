@@ -16,7 +16,7 @@ import {selectedPlaces,setMapTerms} from './shared-villages.mjs';
 import {runtime} from './runtime.mjs';
 import {mountTabGlide} from './tab-glide.mjs';
 import {mountIndexedResults} from './indexed-results.mjs';
-import {demoPlace} from './demo.mjs';
+import {demoDictionary,demoPlace} from './demo.mjs';
 
 const storageKey = 'landreview.home-search';
 const fields = {district:'District', tehsil:'Tehsil / taluk', ri:'RI / revenue circle', village:'Villages'};
@@ -24,7 +24,7 @@ const count = new Intl.NumberFormat('en-IN');
 // Odisha uses its own Bhulekh directory. Other live directories declare their levels.
 const directoryStates = ['Odisha', ...Object.keys(stateSources).filter(state => stateSources[state].levels?.length)].sort();
 const demoSession=new URLSearchParams(globalThis.location?.search??'').get('demo')==='1';
-let criteria=criteriaFrom();
+let criteria=criteriaFrom(), demoApproval;
 if (!demoSession) {
   try { criteria=criteriaFrom(JSON.parse(localStorage.getItem(storageKey))); } catch { /* Search stays local to the tab. */ }
 }
@@ -94,7 +94,7 @@ export function renderHomeSearch(root, {workspace, escape, tag, openPlot, openMa
       <p id="home-search-feedback" role="status"></p>
       <p class="muted" id="home-search-scope"></p>
     </form>
-    <details class="search-picker" ${workspace?'':'hidden'}><summary>Pick a location on the map <span class="optional">Optional</span></summary><div id="home-maps"></div></details>
+    <details class="search-picker" ${workspace&&!workspace.demo?'':'hidden'}><summary>Pick a location on the map <span class="optional">Optional</span></summary><div id="home-maps"></div></details>
     <div id="home-search-results" class="search-results"></div>`;
   const pivots = mountTabGlide(root.querySelector('#home-pivots'), '[aria-pressed="true"]', {variant:'underline'});
   root._tabGlide = pivots;
@@ -112,7 +112,8 @@ export function renderHomeSearch(root, {workspace, escape, tag, openPlot, openMa
   const loadFields = () => Object.entries(criteria).forEach(([key, value]) => { control(key).value = value; });
   let liveSearch, indexedSearch, selectedVillage;
   const review = mountNameReview(root.querySelector('#home-name-review'),escape,clearResults,!workspace?.demo,
-    workspace ? (state,names)=>countObservedNames(index.filter(entry=>entry.state===state).map(entry=>workspace.rows[entry.index]),names) : undefined);
+    workspace ? (state,names)=>countObservedNames(index.filter(entry=>entry.state===state).map(entry=>workspace.rows[entry.index]),names) : undefined,
+    workspace?.demo ? demoApproval : undefined, workspace?.demo ? demoDictionary : undefined);
   const odisha = runtime.hosted && !workspace?.demo ? mountOdishaScope(scopeElement,escape,()=>{
     clearResults();refreshVillageFinder.chips();atlas?.show(chosen(),criteria.state);
     selectedVillage=chosen().at(-1);
@@ -534,7 +535,8 @@ export function renderHomeSearch(root, {workspace, escape, tag, openPlot, openMa
       return;
     }
     saveSearch();
-    if(!workspace?.demo)setMapTerms(names);
+    if(workspace?.demo)demoApproval=review.approval();
+    else setMapTerms(names);
     const found = criteria.state==='Odisha' && !workspace?.demo ? findRecords(workspace,index,reviewedCriteria()) : null;
     if (scopedPortalSearch || forceIndex || (runtime.hosted || runtime.indexBase) && found && !found.scopedCount) {
       const targets=portalTargets();
@@ -601,4 +603,5 @@ export function renderHomeSearch(root, {workspace, escape, tag, openPlot, openMa
   if(odisha && criteria.state==='Odisha' && previous && !previous.portalCode){
     void refreshVillageFinder.select(previous);
   }else refreshDirectory(previous);
+  if (workspace?.demo) return () => applyVillage(demoPlace,[demoPlace]);
 }

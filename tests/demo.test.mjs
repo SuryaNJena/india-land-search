@@ -4,11 +4,23 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 globalThis.PDFLib=require('../dist/vendor/pdf-lib.js');
 
-import {demoNames,demoPlace,loadDemoWorkspace} from '../dist/demo.mjs';
+import {demoDictionary,demoNames,demoPlace,loadDemoWorkspace,makeDemoWorkspace} from '../dist/demo.mjs';
+import {proposeNames} from '../dist/name-variants.mjs';
 import {matchRows,parcelKey} from '../dist/core.mjs';
 import {findRecords,searchIndex} from '../dist/search.mjs';
 import {combineSavedHoldings,savedHoldings} from '../dist/files.mjs';
 import {makeMapPDF} from '../dist/maps.mjs';
+
+test('Reviewed sample spellings determine the plots before the dictionary download',()=>{
+  const data=makeDemoWorkspace();
+  const index=searchIndex(data);
+  const options=proposeNames(['Asha Jena','Gopal Yena'],['or'],undefined,demoDictionary);
+  const plots=names=>findRecords(data,index,{...demoPlace,names}).hits.map(hit=>data.rows[hit.index].plot);
+  assert.deepEqual(plots('Asha Jena\nGopal Yena'),[]);
+  for (const spelling of demoNames) assert.ok(options.some(option=>option.spelling===spelling));
+  assert.deepEqual(plots(demoNames[0]),['101','108','109']);
+  assert.deepEqual(plots(demoNames[1]),['102','110']);
+});
 
 test('Demo lookup and local proofs include two distinct khatas and a single vector overview', async ()=>{
   const data=await loadDemoWorkspace();
